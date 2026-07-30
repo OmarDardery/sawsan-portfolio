@@ -4,14 +4,12 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "comment": "SPA fallback. Vercel resolves the filesystem before rewrites, so /media/* and the bundles are served directly and only real app routes reach index.html — that is what makes /games and /about survive a hard refresh.",
       "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
-      "comment": "Derivative filenames carry their width, so a given URL's bytes never change.",
       "source": "/media/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }

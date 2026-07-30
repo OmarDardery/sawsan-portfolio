@@ -72,9 +72,19 @@ launch, then uncomment and repoint the tokens. No component names a family direc
 
 ## Deploying
 
-Vercel, framework preset **Other**. `vercel.json` sets the build command, output
-directory, the SPA rewrite (so `/games` survives a hard refresh) and immutable caching
-for `/media/*`.
+Vercel, framework preset **Other**. `vercel.json` sets the build command and output
+directory, plus:
+
+- **The SPA rewrite** (`/(.*)` → `/index.html`). Vercel resolves the filesystem *before*
+  rewrites, so `/media/*` and the hashed bundles are served directly and only real app
+  routes fall through to the shell. That is what makes `/games` and `/about` survive a
+  hard refresh instead of 404ing.
+- **Immutable caching for `/media/*`.** Derivative filenames carry their width, so a
+  given URL's bytes never change.
+- Baseline security headers on everything else.
+
+Note that `vercel.json` is validated against a strict schema — unknown keys such as a
+`comment` field are rejected and fail the deploy, so the reasoning lives here instead.
 
 The deploy payload is ~50 MB, against a 100 MB static-upload limit on Hobby. If a second
 project pushes that close to the ceiling, the gameplay capture is the obvious thing to
