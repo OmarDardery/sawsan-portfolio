@@ -1,0 +1,520 @@
+/**
+ * Generates web-ready derivatives of the artwork in `public/game-dev-first-project`
+ * and writes `src/data/manifest.generated.ts`.
+ *
+ * The originals are 528 MB — far past Vercel's 100 MB static upload limit — so they
+ * stay local (gitignored) and only `public/media` is committed and deployed.
+ *
+ * Images go through ImageMagick (no `sharp` dependency). Video goes through ffmpeg,
+ * which is not optional: every short animation cycle and most of the cutscenes were
+ * exported as MPEG-4 Part 2 (`mp4v`), which no browser can decode — a <video> pointed
+ * at one renders an empty box. They must be re-encoded to H.264.
+ *
+ *   bun run assets            # generate anything missing
+ *   bun run assets --force    # regenerate everything
+ */
+
+import { $ } from "bun";
+import { mkdir, readdir, stat } from "node:fs/promises";
+import { basename, dirname, extname, join } from "node:path";
+
+const ROOT = join(import.meta.dir, "..");
+const SRC = join(ROOT, "public/game-dev-first-project");
+const OUT = join(ROOT, "public/media");
+const MANIFEST = join(ROOT, "src/data/manifest.generated.ts");
+
+const FORCE = process.argv.includes("--force");
+
+/** Widths for gallery/content artwork. */
+const CONTENT_WIDTHS = [1600, 800, 400];
+/** Parallax layers are full-bleed backgrounds, so they need to go wider. */
+const BACKDROP_WIDTHS = [2560, 1440, 720];
+/** Circular avatars in the game-logo row. */
+const AVATAR_WIDTHS = [320, 160];
+
+const BLUR_WIDTH = 24;
+
+type Ladder = "content" | "backdrop" | "avatar";
+
+const WIDTHS: Record<Ladder, number[]> = {
+  content: CONTENT_WIDTHS,
+  backdrop: BACKDROP_WIDTHS,
+  avatar: AVATAR_WIDTHS,
+};
+
+export type ManifestEntry = {
+  /** Path segment under /media, without extension or width suffix. */
+  base: string;
+  width: number;
+  height: number;
+  widths: number[];
+  blur: string;
+};
+
+// ---------------------------------------------------------------------------
+// slug helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * The source filenames are inconsistent — spaces, mixed case, stray hyphens
+ * (`level 2assets.jpg`, `Layer 2.png`, `shot 3 -intro.jpg`). Everything that
+ * reaches a URL goes through here so no encoded spaces ever ship.
+ */
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/'/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function slugForSource(relative: string): string {
+  const dir = dirname(relative);
+  const name = basename(relative, extname(relative));
+  const prefix = dir === "." ? "" : `${slugify(dir)}/`;
+  return `${prefix}${slugify(name)}`;
+}
+
+// ---------------------------------------------------------------------------
+// image probing / encoding
+// ---------------------------------------------------------------------------
+
+async function probe(file: string): Promise<{ width: number; height: number }> {
+  const out = await $`magick identify -format "%w %h" ${`${file}[0]`}`.text();
+  const [w, h] = out.trim().split(/\s+/).map(Number);
+  if (!w || !h) throw new Error(`could not read dimensions of ${file}`);
+  return { width: w, height: h };
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await stat(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Emits `<base>@<width>.avif` and `.webp` for every width that isn't an upscale.
+ * Alpha is flattened onto the page background — every one of these sits on dark,
+ * and flattening lets the encoders do noticeably better.
+ */
+async function encode(
+  source: string,
+  base: string,
+  ladder: Ladder,
+  intrinsicWidth: number,
+): Promise<number[]> {
+  const target = join(OUT, base);
+  await mkdir(dirname(target), { recursive: true });
+
+  const widths = WIDTHS[ladder].filter(w => w <= intrinsicWidth);
+  // Never emit nothing: a source narrower than the smallest rung still needs one file.
+  if (widths.length === 0) widths.push(intrinsicWidth);
+
+  for (const width of widths) {
+    for (const [ext, quality] of [
+      ["webp", 78],
+      ["avif", 55],
+    ] as const) {
+      const file = `${target}@${width}.${ext}`;
+      if (!FORCE && (await exists(file))) continue;
+      await $`magick ${`${source}[0]`} -background "#000000" -flatten -filter Lanczos -resize ${`${width}x`} -strip -quality ${quality} ${file}`.quiet();
+    }
+  }
+
+  return widths.sort((a, b) => b - a);
+}
+
+/** A 24px WebP, inlined as a data URI so the blur-up costs zero requests. */
+async function blurDataUri(source: string): Promise<string> {
+  const tmp = join(OUT, `.blur-${crypto.randomUUID()}.webp`);
+  await $`magick ${`${source}[0]`} -background "#000000" -flatten -resize ${`${BLUR_WIDTH}x`} -strip -quality 40 ${tmp}`.quiet();
+  const bytes = await Bun.file(tmp).arrayBuffer();
+  await $`rm -f ${tmp}`.quiet();
+  return `data:image/webp;base64,${Buffer.from(bytes).toString("base64")}`;
+}
+
+// ---------------------------------------------------------------------------
+// source selection
+// ---------------------------------------------------------------------------
+
+const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png"]);
+
+/** Everything under these directories is processed with the given ladder. */
+const IMAGE_DIRS: Array<{ dir: string; ladder: Ladder }> = [
+  { dir: "1-base", ladder: "content" },
+  { dir: "2-final-concept", ladder: "content" },
+  { dir: "3-ui", ladder: "content" },
+  { dir: "top-background-for-the-parallax-effect", ladder: "backdrop" },
+];
+
+/**
+ * Sources that need a *second*, differently-sized derivative set on top of the
+ * one the directory scan already produces. These carry an explicit manifest key
+ * so they don't collide with — and silently replace — the scanned entry.
+ */
+const EXTRA: Array<{ key: string; source: string; base: string; ladder: Ladder }> = [
+  {
+    key: "avatar:tota",
+    source: "1-base/tota render pose.png",
+    base: "avatar/tota",
+    ladder: "avatar",
+  },
+];
+
+async function listImages(dir: string): Promise<string[]> {
+  const abs = join(SRC, dir);
+  const entries = await readdir(abs, { withFileTypes: true });
+  const files: string[] = [];
+  for (const entry of entries) {
+    const rel = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await listImages(rel)));
+    } else if (IMAGE_EXT.has(extname(entry.name).toLowerCase())) {
+      files.push(rel);
+    }
+  }
+  return files;
+}
+
+// ---------------------------------------------------------------------------
+// video: transcoded to H.264
+// ---------------------------------------------------------------------------
+
+/**
+ * ffmpeg is packaged but often absent from PATH on this machine, so fall back to
+ * looking it up in the nix store rather than hard-coding a hash that changes on
+ * every rebuild.
+ */
+let ffmpegPath: string | null = null;
+
+async function ffmpeg(): Promise<string> {
+  if (ffmpegPath) return ffmpegPath;
+
+  const onPath = Bun.which("ffmpeg");
+  if (onPath) return (ffmpegPath = onPath);
+
+  try {
+    for (const entry of await readdir("/nix/store")) {
+      if (!entry.includes("ffmpeg") || !entry.endsWith("-bin")) continue;
+      const candidate = `/nix/store/${entry}/bin/ffmpeg`;
+      if (await exists(candidate)) return (ffmpegPath = candidate);
+    }
+  } catch {
+    // /nix/store isn't there; fall through to the error below.
+  }
+
+  throw new Error(
+    "ffmpeg not found. It is required: the source clips are MPEG-4 Part 2, which " +
+      "browsers cannot decode, so they must be re-encoded to H.264.",
+  );
+}
+
+type VideoProfile = "loop" | "scene";
+
+/**
+ * `loop`  — short cycles that autoplay silently in a grid. Audio is dropped.
+ *           480p, not 720p: the tiles render around 270-400px wide, so 720p was
+ *           2.25x oversampled, and thirteen simultaneous 720p decodes exceeds
+ *           the concurrent-decoder cap in Firefox-based browsers — past the
+ *           limit the extra elements simply never start.
+ * `scene` — cutscenes and the gameplay capture, played on demand with sound.
+ */
+const PROFILES: Record<VideoProfile, { height: number; crf: number; audio: boolean }> = {
+  loop: { height: 480, crf: 26, audio: false },
+  scene: { height: 720, crf: 27, audio: true },
+};
+
+type VideoJob = {
+  /** Path under public/game-dev-first-project. */
+  source: string;
+  /** Output path under public/media, without extension. */
+  base: string;
+  profile: VideoProfile;
+};
+
+/** Directories whose every .mp4 becomes a looping tile. */
+const LOOP_DIRS = [
+  "4-animations/main character movements",
+  "4-animations/side characters movements",
+];
+
+/**
+ * Cutscenes and the gameplay capture. Named explicitly so the caption in the UI
+ * and the file it points at can't drift apart.
+ */
+const SCENE_JOBS: VideoJob[] = [
+  { source: "gameplay-video.mp4", base: "video/gameplay", profile: "scene" },
+  { source: "4-animations/shot 1 and 2.mp4", base: "video/shot-1-2", profile: "scene" },
+  { source: "4-animations/part of the intro.mp4", base: "video/intro-pt1", profile: "scene" },
+  { source: "4-animations/shot3-intropt2.mp4", base: "video/intro-pt2", profile: "scene" },
+  { source: "4-animations/shot 3.mp4", base: "video/shot-3", profile: "scene" },
+  { source: "4-animations/nour take 1.mp4", base: "video/castle", profile: "scene" },
+  { source: "4-animations/shot 6.mp4", base: "video/shot-6", profile: "scene" },
+  { source: "4-animations/level0.5intro.mp4", base: "video/level-0-5-intro", profile: "scene" },
+  { source: "4-animations/carrot-AL1.mp4", base: "video/carrot-al1", profile: "scene" },
+  { source: "4-animations/carrot-AL2.mp4", base: "video/carrot-al2", profile: "scene" },
+  { source: "4-animations/outrofinal.mp4", base: "video/outro", profile: "scene" },
+];
+
+export type VideoAsset = {
+  base: string;
+  bytes: number;
+  duration: number;
+  width: number;
+  height: number;
+  /**
+   * Path under /media to a still frame. Without this a <video> renders nothing
+   * until it decodes — so an unplayed tile is an empty box, which is exactly
+   * what a capped-out decoder budget looks like.
+   */
+  poster: string;
+};
+
+async function probeVideo(file: string) {
+  const bin = (await ffmpeg()).replace(/ffmpeg$/, "ffprobe");
+  const out =
+    await $`${bin} -v error -select_streams v:0 -show_entries stream=width,height -show_entries format=duration -of csv=p=0 ${file}`.text();
+  const parts = out.trim().split(/[\n,]/).map(Number).filter(n => !Number.isNaN(n));
+  const [width = 0, height = 0, duration = 0] = parts;
+  return { width, height, duration };
+}
+
+async function transcode(jobs: VideoJob[]): Promise<Map<string, VideoAsset>> {
+  const bin = await ffmpeg();
+  const results = new Map<string, VideoAsset>();
+
+  let done = 0;
+  for (const job of jobs) {
+    const source = join(SRC, job.source);
+    const dest = join(OUT, `${job.base}.mp4`);
+    await mkdir(dirname(dest), { recursive: true });
+
+    const { height, crf, audio } = PROFILES[job.profile];
+
+    if (FORCE || !(await exists(dest))) {
+      const audioArgs = audio ? ["-c:a", "aac", "-b:a", "128k"] : ["-an"];
+
+      /*
+       * -2 keeps the width even, which H.264 4:2:0 requires.
+       *
+       * The sources are full-range (yuvj420p). Passing -pix_fmt yuv420p alone
+       * preserves the full-range flag, and decoders that ignore it render the
+       * art with crushed blacks and blown highlights. Converting the range
+       * explicitly in the filter chain and tagging bt709 gives the standard web
+       * profile, which every browser renders identically.
+       */
+      const vf = `scale=-2:${height}:in_range=full:out_range=limited,format=yuv420p`;
+
+      await $`${bin} -v error -y -i ${source} -vf ${vf} -c:v libx264 -preset slow -crf ${crf} -pix_fmt yuv420p -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 ${audioArgs} -movflags +faststart ${dest}`.quiet();
+    }
+
+    const meta = await probeVideo(dest);
+
+    // Grab the frame ~35% in — the first frame is often a fade-in or blank.
+    const posterPath = join(OUT, `${job.base}.poster.webp`);
+    if (FORCE || !(await exists(posterPath))) {
+      const at = Math.max(0, meta.duration * 0.35);
+      await $`${bin} -v error -y -ss ${at.toFixed(3)} -i ${dest} -frames:v 1 -vf ${`scale=${Math.round(height * 1.8)}:-2`} -quality 80 ${posterPath}`.quiet();
+    }
+
+    results.set(job.base, {
+      base: job.base,
+      bytes: (await stat(dest)).size,
+      duration: Math.round(meta.duration * 100) / 100,
+      width: meta.width,
+      height: meta.height,
+      poster: `${job.base}.poster.webp`,
+    });
+
+    done += 1;
+    console.log(`  ${done}/${jobs.length}  ${job.base}`);
+  }
+
+  return results;
+}
+
+async function videoJobs(): Promise<VideoJob[]> {
+  const jobs: VideoJob[] = [];
+
+  for (const dir of LOOP_DIRS) {
+    for (const name of await readdir(join(SRC, dir))) {
+      if (extname(name).toLowerCase() !== ".mp4") continue;
+      jobs.push({
+        source: join(dir, name),
+        base: `clips/${slugify(basename(name, ".mp4"))}`,
+        profile: "loop",
+      });
+    }
+  }
+
+  jobs.push(...SCENE_JOBS);
+
+  const duplicates = jobs.map(j => j.base).filter((b, i, all) => all.indexOf(b) !== i);
+  if (duplicates.length > 0) {
+    throw new Error(`duplicate video output paths: ${duplicates.join(", ")}`);
+  }
+
+  return jobs;
+}
+
+// ---------------------------------------------------------------------------
+// main
+// ---------------------------------------------------------------------------
+
+async function main() {
+  await mkdir(OUT, { recursive: true });
+
+  const manifest = new Map<string, ManifestEntry>();
+
+  const jobs: Array<{ key: string; relative: string; base: string; ladder: Ladder }> = [];
+
+  for (const { dir, ladder } of IMAGE_DIRS) {
+    for (const relative of await listImages(dir)) {
+      // Keyed by source path, so an image used by two categories is generated once.
+      jobs.push({ key: relative, relative, base: slugForSource(relative), ladder });
+    }
+  }
+  for (const extra of EXTRA) {
+    jobs.push({ key: extra.key, relative: extra.source, base: extra.base, ladder: extra.ladder });
+  }
+
+  const duplicates = jobs.map(j => j.key).filter((k, i, all) => all.indexOf(k) !== i);
+  if (duplicates.length > 0) {
+    throw new Error(`duplicate manifest keys would silently overwrite: ${duplicates.join(", ")}`);
+  }
+
+  console.log(`Processing ${jobs.length} images...`);
+
+  let done = 0;
+  for (const { key, relative, base, ladder } of jobs) {
+    const source = join(SRC, relative);
+    const { width, height } = await probe(source);
+    const widths = await encode(source, base, ladder, width);
+    const blur = await blurDataUri(source);
+
+    manifest.set(key, { base, width, height, widths, blur });
+
+    done += 1;
+    if (done % 10 === 0 || done === jobs.length) {
+      console.log(`  ${done}/${jobs.length}`);
+    }
+  }
+
+  const jobsForVideo = await videoJobs();
+  console.log(`Transcoding ${jobsForVideo.length} videos to H.264...`);
+  const videos = await transcode(jobsForVideo);
+
+  const clips = [...videos.values()].filter(v => v.base.startsWith("clips/"));
+  const scenes = [...videos.values()].filter(v => v.base.startsWith("video/"));
+
+  await writeManifest(manifest, clips, scenes);
+
+  const size = (await $`du -sh ${OUT}`.text()).trim().split(/\s+/)[0];
+  console.log(
+    `\nDone. public/media is ${size} across ${manifest.size} images, ` +
+      `${clips.length} loops and ${scenes.length} videos.`,
+  );
+}
+
+async function writeManifest(
+  manifest: Map<string, ManifestEntry>,
+  clips: VideoAsset[],
+  videos: VideoAsset[],
+) {
+  const entries = [...manifest.entries()].sort(([a], [b]) => a.localeCompare(b));
+
+  const body = entries
+    .map(([source, entry]) => {
+      const widths = entry.widths.join(", ");
+      return [
+        `  ${JSON.stringify(source)}: {`,
+        `    base: ${JSON.stringify(entry.base)},`,
+        `    width: ${entry.width},`,
+        `    height: ${entry.height},`,
+        `    widths: [${widths}],`,
+        `    blur: ${JSON.stringify(entry.blur)},`,
+        `  },`,
+      ].join("\n");
+    })
+    .join("\n");
+
+  const videoBody = (list: VideoAsset[]) =>
+    [...list]
+      .sort((a, b) => a.base.localeCompare(b.base))
+      .map(v =>
+        [
+          `  ${JSON.stringify(v.base)}: {`,
+          `    base: ${JSON.stringify(v.base)},`,
+          `    bytes: ${v.bytes},`,
+          `    duration: ${v.duration},`,
+          `    width: ${v.width},`,
+          `    height: ${v.height},`,
+          `    poster: ${JSON.stringify(v.poster)},`,
+          `  },`,
+        ].join("\n"),
+      )
+      .join("\n");
+
+  const clipBody = videoBody(clips);
+  const sceneBody = videoBody(videos);
+
+  const source = `// GENERATED by scripts/build-assets.ts — do not edit by hand.
+// Regenerate with \`bun run assets\`.
+
+export type ImageAsset = {
+  /** Path under /media, without width suffix or extension. */
+  base: string;
+  /** Intrinsic dimensions of the original, used to reserve space and avoid CLS. */
+  width: number;
+  height: number;
+  /** Generated widths, descending. */
+  widths: number[];
+  /** 24px WebP data URI for the blur-up placeholder. */
+  blur: string;
+};
+
+/** H.264 / yuv420p / faststart, re-encoded from the MPEG-4 Part 2 originals. */
+export type VideoAsset = {
+  /** Path under /media, without the .mp4 extension. */
+  base: string;
+  bytes: number;
+  /** Seconds. */
+  duration: number;
+  width: number;
+  height: number;
+  /**
+   * Path under /media to a still frame. Required: an unplayed <video> with no
+   * poster paints nothing, so a tile the browser hasn't decoded yet would
+   * otherwise render as an empty box.
+   */
+  poster: string;
+};
+
+export const IMAGES = {
+${body}
+} as const satisfies Record<string, ImageAsset>;
+
+/** Short cycles that autoplay muted in a grid. No audio track. */
+export const CLIPS = {
+${clipBody}
+} as const satisfies Record<string, VideoAsset>;
+
+/** Cutscenes and the gameplay capture, played on demand with sound. */
+export const VIDEOS = {
+${sceneBody}
+} as const satisfies Record<string, VideoAsset>;
+
+export type ImageKey = keyof typeof IMAGES;
+export type ClipKey = keyof typeof CLIPS;
+export type VideoKey = keyof typeof VIDEOS;
+`;
+
+  await mkdir(dirname(MANIFEST), { recursive: true });
+  await Bun.write(MANIFEST, source);
+  console.log(`Wrote ${MANIFEST}`);
+}
+
+await main();

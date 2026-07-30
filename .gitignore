@@ -1,0 +1,52 @@
+# dependencies (bun install)
+node_modules
+
+# output
+out
+dist
+*.tgz
+
+# code coverage
+coverage
+*.lcov
+
+# logs
+logs
+_.log
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# caches
+.eslintcache
+.cache
+*.tsbuildinfo
+
+# IntelliJ based IDEs
+.idea
+
+# Finder (MacOS) folder config
+.DS_Store
+
+# ---------------------------------------------------------------------------
+# Source artwork — 528 MB of originals, kept local only.
+#
+# Vercel caps static uploads at 100 MB (Hobby), and gameplay-video.mp4 is 267 MB,
+# which GitHub rejects outright (100 MB per-blob hard limit). `bun run assets`
+# turns these into the ~47 MB of derivatives in public/media, and *that* is what
+# gets committed and deployed.
+#
+# NOTE: these originals therefore live on this machine only. Back them up.
+# ---------------------------------------------------------------------------
+public/game-dev-first-project/
+public/reference.jpeg
+public/pages layout.pdf
+
+# Generated derivatives are committed (they are the deploy payload), but the
+# intermediate blur temp files are not.
+public/media/.blur-*

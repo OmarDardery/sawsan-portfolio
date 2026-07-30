@@ -1,0 +1,82 @@
+# sawsan-portfolio
+
+Portfolio site for Sawsan Rany — digital art & design. React + React Router, served
+as a static SPA, built and bundled with Bun.
+
+## Getting started
+
+```bash
+bun install
+bun run assets   # generate web derivatives of the artwork (see below)
+bun dev          # http://localhost:3000
+```
+
+```bash
+bun test         # page render + asset manifest checks
+bun x tsc --noEmit
+bun run build    # -> dist/
+```
+
+## Assets
+
+The originals in `public/game-dev-first-project/` come to **528 MB**, which cannot be
+deployed: Vercel caps static uploads at 100 MB on Hobby, and `gameplay-video.mp4`
+(267 MB) exceeds GitHub's 100 MB per-file limit outright. So the originals are
+gitignored and treated as a local source archive — **back them up somewhere else, they
+exist only on this machine.**
+
+`bun run assets` turns them into `public/media/` (~47 MB), which *is* committed and
+deployed:
+
+- **Images** → AVIF + WebP at 2–3 widths, plus a 24px blur placeholder inlined as a
+  data URI. 64 sources, 130 MB → ~15 MB. Driven by ImageMagick through `Bun.$`, so
+  there's no `sharp` dependency.
+- **Looping clips** → the 13 character cycles, re-encoded to 720p H.264. 12 MB → 696 KB.
+- **Cutscenes + gameplay** → 11 videos re-encoded to 720p H.264. 373 MB → 32 MB, with
+  the 3½-minute gameplay capture alone going 267 MB → 24 MB.
+
+**ffmpeg is required, not optional.** Every short cycle and most of the cutscenes were
+exported as MPEG-4 Part 2 (`mp4v`), which no browser can decode — a `<video>` pointed at
+one renders an empty box with nothing in the console. They have to be re-encoded to
+H.264. The encode also converts full-range to limited-range `yuv420p` and tags bt709, so
+colours don't shift between decoders. The script finds ffmpeg on `PATH` or in the nix
+store.
+
+The script writes `src/data/manifest.generated.ts` — dimensions, widths and blur data
+per image; duration, dimensions and byte size per video. Components go through
+`src/data/media.ts` rather than building `/media` URLs by hand, so a stale key fails
+loudly. `bun test` asserts every reference resolves, every derivative exists on disk,
+every shipped video is really H.264, and the payload stays under the deploy ceiling.
+
+Flags: `bun run assets --force` regenerates everything (the default is incremental).
+
+## Adding content
+
+Everything is data-driven; no component changes needed.
+
+| To add | Edit |
+|---|---|
+| A gallery piece, section, or category | `src/data/categories.ts` |
+| A game (gets its own parallax hero, video and anchor) | `src/data/games.ts` |
+| Contact links, bio, portrait, résumé | `src/data/site.ts` |
+
+New source images need `bun run assets` re-run so the manifest picks them up.
+
+## Fonts
+
+`src/styles/fonts.css` has the `@font-face` blocks written but **commented out**, and
+`--font-display` / `--font-body` / `--font-ar` in `tokens.css` point at system
+fallbacks. `public/fonts/ARLRDBD.TTF` is Arial Rounded MT Bold, which is
+Monotype-licensed — a desktop licence does not cover web embedding. Resolve that before
+launch, then uncomment and repoint the tokens. No component names a family directly.
+
+## Deploying
+
+Vercel, framework preset **Other**. `vercel.json` sets the build command, output
+directory, the SPA rewrite (so `/games` survives a hard refresh) and immutable caching
+for `/media/*`.
+
+The deploy payload is ~50 MB, against a 100 MB static-upload limit on Hobby. If a second
+project pushes that close to the ceiling, the gameplay capture is the obvious thing to
+move off-site — set `youtubeId` instead of `videoKey` in `src/data/games.ts` and
+`VideoEmbed` switches to a YouTube facade with no other changes.

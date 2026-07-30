@@ -1,0 +1,4 @@
+.site-main {
+  /* The header is sticky rather than fixed, so no top padding is needed. */
+  min-height: calc(100dvh - var(--header-h));
+}

@@ -1,0 +1,132 @@
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-lightbox);
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 3rem);
+  background: rgb(4 2 6 / 0.94);
+  backdrop-filter: blur(6px);
+  animation: lightbox-in var(--dur) var(--ease-out);
+  /* The backdrop is the close target, so it must receive the click. */
+  cursor: zoom-out;
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.lightbox__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  max-width: min(96rem, 100%);
+  max-height: 100%;
+  margin: 0;
+  cursor: default;
+}
+
+.lightbox__figure picture {
+  display: block;
+  min-height: 0;
+}
+
+.lightbox__figure img {
+  max-width: 100%;
+  /* Leave room for the caption without letting the image drive overflow. */
+  max-height: calc(100dvh - 10rem);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius);
+  box-shadow: 0 30px 90px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
+  animation: lightbox-img var(--dur) var(--ease-out);
+}
+
+@keyframes lightbox-img {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.lightbox__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--sp-2) var(--sp-4);
+  color: var(--c-text-dim);
+  font-size: var(--fs-small);
+  letter-spacing: var(--tracking-wide);
+  text-align: center;
+}
+
+.lightbox__counter {
+  color: var(--c-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- controls ------------------------------------------------------------ */
+
+.lightbox__close,
+.lightbox__arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--c-text-dim);
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: var(--radius-pill);
+  transition: color var(--dur) var(--ease-out), background var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.lightbox__close:hover,
+.lightbox__arrow:hover {
+  color: #fff;
+  background: rgb(247 106 146 / 0.2);
+  border-color: var(--c-hot);
+  box-shadow: var(--glow-pink-soft);
+}
+
+.lightbox__close {
+  top: clamp(0.75rem, 2vw, 1.5rem);
+  right: clamp(0.75rem, 2vw, 1.5rem);
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.lightbox__arrow {
+  top: 50%;
+  translate: 0 -50%;
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.lightbox__arrow--prev {
+  left: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+.lightbox__arrow--next {
+  right: clamp(0.5rem, 2vw, 1.5rem);
+  rotate: 180deg;
+}
+
+/* Keep the arrows clear of the image on narrow screens by moving them down. */
+@media (max-width: 34rem) {
+  .lightbox__arrow {
+    top: auto;
+    bottom: clamp(0.75rem, 3vw, 1.5rem);
+    translate: none;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .lightbox__figure img {
+    max-height: calc(100dvh - 13rem);
+  }
+}

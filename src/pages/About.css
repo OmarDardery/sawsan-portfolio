@@ -1,0 +1,183 @@
+.about {
+  display: grid;
+  /* Portrait left, panel right — as drawn in wireframe p08. */
+  grid-template-columns: minmax(14rem, 22rem) 1fr;
+  gap: clamp(var(--sp-6), 5vw, var(--sp-9));
+  align-items: start;
+  padding-block: clamp(var(--sp-7), 7vw, var(--sp-10));
+}
+
+@media (max-width: 56rem) {
+  .about {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+/* --- portrait ------------------------------------------------------------ */
+
+.about__portrait-wrap {
+  position: sticky;
+  top: calc(var(--header-h) + var(--sp-6));
+  width: 100%;
+  max-width: 22rem;
+}
+
+@media (max-width: 56rem) {
+  .about__portrait-wrap {
+    position: static;
+  }
+}
+
+.about__portrait {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--c-surface);
+  /* The wireframe's scribbled double-circle, resolved as a neon double ring. */
+  box-shadow: 0 0 0 1.5px var(--c-line), 0 0 0 8px rgb(41 12 30 / 0.6),
+    0 0 0 9.5px rgb(247 106 146 / 0.35), 0 0 40px rgb(247 106 146 / 0.2);
+}
+
+.about__portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.about__portrait-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-5);
+  text-align: center;
+}
+
+.about__portrait-placeholder img {
+  width: 45%;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.5;
+}
+
+.about__portrait-placeholder span {
+  font-size: var(--fs-small);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--c-text-faint);
+}
+
+/* --- text panel ---------------------------------------------------------- */
+
+.about__panel {
+  padding: clamp(var(--sp-5), 3vw, var(--sp-7));
+  background: linear-gradient(160deg, rgb(41 12 30 / 0.5), rgb(18 7 17 / 0.55));
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-lg);
+}
+
+.about__hi {
+  font-size: var(--fs-h1);
+  color: #fff;
+  text-shadow: var(--text-glow-pink);
+}
+
+.about__name {
+  margin-top: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  color: var(--c-cyan);
+  text-shadow: var(--glow-cyan);
+}
+
+.about__para {
+  margin-top: var(--sp-4);
+  max-width: 66ch;
+  color: var(--c-text-dim);
+}
+
+/* --- links --------------------------------------------------------------- */
+
+.about__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-5);
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--c-line);
+}
+
+.about__links a {
+  font-family: var(--font-display);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--c-nav-link);
+  transition: color var(--dur) var(--ease-out), text-shadow var(--dur) var(--ease-out);
+}
+
+.about__links a:hover {
+  color: var(--c-cyan);
+  text-shadow: var(--glow-cyan);
+}
+
+/* --- actions ------------------------------------------------------------- */
+
+.about__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-top: var(--sp-7);
+}
+
+.about__resume {
+  display: inline-block;
+  padding: var(--sp-3) var(--sp-7);
+  background: var(--c-hot);
+  color: #14060d;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  box-shadow: var(--glow-pink);
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.about__resume:hover:not(.is-pending) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px rgb(247 106 146 / 0.8), 0 0 46px rgb(247 106 146 / 0.45);
+}
+
+.about__resume.is-pending {
+  background: transparent;
+  color: var(--c-text-faint);
+  border: 1px dashed var(--c-line);
+  box-shadow: none;
+  cursor: default;
+}
+
+.about__work-link {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--c-text-dim);
+  border-bottom: 1px solid transparent;
+  transition: color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+
+.about__work-link:hover {
+  color: #fff;
+  border-color: var(--c-hot);
+}

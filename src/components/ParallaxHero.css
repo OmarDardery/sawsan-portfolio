@@ -1,0 +1,57 @@
+.parallax {
+  --p: 0; /* written by useParallax each frame */
+
+  position: relative;
+  min-height: clamp(26rem, 68vh, 44rem);
+  overflow: hidden;
+  background: var(--c-surface-3);
+  isolation: isolate;
+}
+
+.parallax__layers {
+  position: absolute;
+  inset: 0;
+}
+
+.parallax__layer {
+  position: absolute;
+  /*
+   * Oversized vertically so the layer never reveals an edge at either end of
+   * its travel — the tallest depth is 200px, and this gives ~3x headroom.
+   */
+  inset: -18% 0;
+  will-change: transform;
+  transform: translate3d(0, calc(var(--p) * var(--depth) - var(--depth) * 0.5), 0);
+}
+
+.parallax__layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+/* Blends the artwork down into the pure-black page body, as in reference.jpeg. */
+.parallax__fade {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 45%;
+  background: linear-gradient(to bottom, transparent, var(--c-bg) 92%);
+  pointer-events: none;
+}
+
+.parallax__content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: inherit;
+  padding: calc(var(--header-h) / 2) var(--gutter) var(--sp-8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parallax__layer {
+    /* useParallax parks --p at 0.5, and no transitions run. */
+    will-change: auto;
+  }
+}

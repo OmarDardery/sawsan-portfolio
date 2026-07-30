@@ -1,0 +1,37 @@
+/**
+ * Web fonts — intentionally not enabled yet.
+ *
+ * public/fonts/ contains:
+ *   ARLRDBD.TTF        Arial Rounded MT Bold. Monotype-licensed; a desktop
+ *                      licence does NOT cover embedding it as a web font.
+ *                      Resolve this before the site goes public.
+ *   FFHekaya-Light.otf Arabic display face, used for the Arabic typography.
+ *
+ * To enable: uncomment the relevant block below, copy the file into
+ * public/media/fonts/ (so it ships with the deploy — `public/fonts` is not
+ * copied by the build), and point the matching token in tokens.css at it.
+ *
+ * Nothing else needs to change: every component goes through
+ * --font-display / --font-body / --font-ar.
+ */
+
+/*
+@font-face {
+  font-family: "Arial Rounded";
+  src: url("/media/fonts/ARLRDBD.TTF") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+*/
+
+/*
+@font-face {
+  font-family: "FF Hekaya";
+  src: url("/media/fonts/FFHekaya-Light.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
+}
+*/

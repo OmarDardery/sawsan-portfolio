@@ -1,0 +1,161 @@
+.drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer-scrim);
+  background: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.drawer-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  width: min(23rem, 88vw);
+  padding: var(--sp-5) var(--sp-6) var(--sp-6);
+  background: linear-gradient(160deg, var(--c-surface) 0%, var(--c-surface-3) 78%);
+  border-left: 1px solid var(--c-line);
+  box-shadow: -24px 0 60px rgb(0 0 0 / 0.6);
+  transform: translateX(100%);
+  transition: transform var(--dur-slow) var(--ease-out);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.drawer.is-open {
+  transform: translateX(0);
+}
+
+/* --- head ---------------------------------------------------------------- */
+
+.drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-7);
+}
+
+.drawer__logo {
+  height: 2.1875rem;
+  width: auto;
+}
+
+.drawer__close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+  color: var(--c-text-dim);
+  transition: color var(--dur) var(--ease-out), background var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.drawer__close:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.07);
+  transform: rotate(90deg);
+}
+
+/* --- nav ----------------------------------------------------------------- */
+
+.drawer__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+/* Applies to both the NavLinks and the Contact <button>. */
+.drawer__link {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  width: 100%;
+  text-align: left;
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--c-text-dim);
+  border-bottom: 1px solid rgb(255 255 255 / 0.05);
+  transition: color var(--dur) var(--ease-out), padding-left var(--dur) var(--ease-out),
+    text-shadow var(--dur) var(--ease-out);
+}
+
+.drawer__index {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-wider);
+  color: var(--c-text-faint);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.drawer__link:hover,
+.drawer__link:focus-visible {
+  color: #fff;
+  padding-left: var(--sp-2);
+  text-shadow: var(--glow-pink-soft);
+}
+
+.drawer__link:hover .drawer__index {
+  color: var(--c-hot);
+}
+
+.drawer__link.active {
+  color: var(--c-pink);
+  text-shadow: var(--text-glow-pink);
+}
+
+.drawer__link.active .drawer__index {
+  color: var(--c-hot);
+}
+
+/* --- foot ---------------------------------------------------------------- */
+
+.drawer__foot {
+  margin-top: auto;
+  padding-top: var(--sp-7);
+}
+
+.drawer__email {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--c-pink);
+  overflow-wrap: anywhere;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.drawer__email:hover {
+  color: #fff;
+}
+
+.drawer__socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-3);
+}
+
+.drawer__socials a {
+  font-size: var(--fs-small);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--c-text-faint);
+  transition: color var(--dur) var(--ease-out);
+}
+
+.drawer__socials a:hover {
+  color: var(--c-cyan);
+}

@@ -1,0 +1,111 @@
+/**
+ * Design tokens.
+ *
+ * The colours are sampled from the real assets rather than eyeballed:
+ *   - the neutrals and the card treatment come from public/reference.jpeg
+ *   - the pink/cyan accents come from the "Tota in RabbitLand" title art in
+ *     top-background-for-the-parallax-effect/typography.png
+ */
+
+:root {
+  /* --- surfaces (from reference.jpeg) ------------------------------------ */
+  --c-bg: #000000; /* page body — pure black below the hero */
+  --c-nav: #141a2a; /* top bar — desaturated navy */
+  --c-nav-solid: #0f1420; /* nav once scrolled, slightly deeper */
+  --c-surface: #290c1e; /* category card — dark wine */
+  --c-surface-2: #1c0a15; /* recessed panels */
+  --c-surface-3: #120711; /* deepest wells */
+  --c-line: #3a1c2e; /* hairline borders */
+
+  /* --- text ------------------------------------------------------------- */
+  --c-text: #f4eef2;
+  --c-text-dim: #b9a6b4;
+  --c-text-faint: #7d6a79;
+  --c-nav-link: #92a6cd; /* muted periwinkle */
+
+  /* --- accents (from typography.png) ----------------------------------- */
+  --c-pink: #f583b3; /* card label */
+  --c-pink-mid: #e576a5;
+  --c-hot: #f76a92; /* "RabbitLand" pink */
+  --c-cyan: #59f3fc; /* "Tota" cyan */
+
+  /* --- glows ------------------------------------------------------------ */
+  --glow-pink: 0 0 12px rgb(247 106 146 / 0.55), 0 0 34px rgb(247 106 146 / 0.3);
+  --glow-cyan: 0 0 12px rgb(89 243 252 / 0.5), 0 0 34px rgb(89 243 252 / 0.28);
+  --glow-pink-soft: 0 0 8px rgb(247 106 146 / 0.35);
+
+  /* Text glow, applied via text-shadow — the comp's labels use this. */
+  --text-glow-pink: 0 0 10px rgb(247 106 146 / 0.7), 0 0 26px rgb(247 106 146 / 0.4),
+    0 2px 3px rgb(0 0 0 / 0.85);
+  --text-glow-cyan: 0 0 10px rgb(89 243 252 / 0.65), 0 0 26px rgb(89 243 252 / 0.35),
+    0 2px 3px rgb(0 0 0 / 0.85);
+
+  /* --- typography ------------------------------------------------------- */
+  /*
+   * Deliberately unresolved. See src/styles/fonts.css — the @font-face blocks
+   * are written but commented out pending a licensing decision on
+   * public/fonts/ARLRDBD.TTF (Arial Rounded MT Bold is Monotype-licensed and
+   * normally not redistributable as a web font).
+   *
+   * Swapping in the real faces is a change to these three lines only; no
+   * component references a family name directly.
+   */
+  --font-display: ui-rounded, "Segoe UI Rounded", "Hiragino Maru Gothic ProN", system-ui,
+    sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ar: "Noto Naskh Arabic", "Segoe UI", system-ui, sans-serif;
+
+  --fs-hero: clamp(2.5rem, 9vw, 7rem);
+  --fs-h1: clamp(2rem, 6vw, 4.5rem);
+  --fs-h2: clamp(1.5rem, 3.5vw, 2.5rem);
+  --fs-h3: clamp(1.15rem, 2vw, 1.5rem);
+  --fs-body: clamp(0.95rem, 1.1vw, 1.0625rem);
+  --fs-small: 0.8125rem;
+  --fs-label: clamp(1rem, 1.9vw, 1.75rem); /* category card labels */
+
+  --tracking-wide: 0.08em;
+  --tracking-wider: 0.16em;
+
+  /* --- space ------------------------------------------------------------ */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 4rem;
+  --sp-9: 6rem;
+  --sp-10: 8rem;
+
+  /* --- layout ----------------------------------------------------------- */
+  --header-h: 4.25rem;
+  --page-max: 90rem;
+  --gutter: clamp(1rem, 4vw, 3.5rem);
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* --- motion ----------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 140ms;
+  --dur: 260ms;
+  --dur-slow: 520ms;
+
+  /* --- z-index ---------------------------------------------------------- */
+  --z-header: 100;
+  --z-drawer-scrim: 200;
+  --z-drawer: 210;
+  --z-lightbox: 300;
+  --z-skip-link: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}

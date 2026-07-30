@@ -1,0 +1,135 @@
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  height: var(--header-h);
+  background: var(--c-nav);
+  transition: background var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.site-header.is-scrolled {
+  background: color-mix(in srgb, var(--c-nav-solid) 88%, transparent);
+  backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 28px rgb(0 0 0 / 0.5);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  height: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* --- logo ---------------------------------------------------------------- */
+
+.site-header__logo {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.site-header__logo img {
+  height: 2.375rem;
+  width: auto;
+  /* mylogo.png is white on transparent, so it only needs a glow on hover. */
+  transition: filter var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+
+.site-header__logo:hover img {
+  filter: drop-shadow(0 0 10px rgb(247 106 146 / 0.7));
+  transform: scale(1.04);
+}
+
+/* --- nav ----------------------------------------------------------------- */
+
+.site-header__nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(var(--sp-4), 2.5vw, var(--sp-6));
+}
+
+.site-header__link {
+  position: relative;
+  color: var(--c-nav-link);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out), text-shadow var(--dur) var(--ease-out);
+}
+
+.site-header__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.4em;
+  height: 2px;
+  background: var(--c-hot);
+  border-radius: var(--radius-pill);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.site-header__link:hover,
+.site-header__link:focus-visible {
+  color: #fff;
+  text-shadow: var(--glow-pink-soft);
+}
+
+.site-header__link:hover::after,
+.site-header__link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* --- hamburger ----------------------------------------------------------- */
+
+.site-header__burger {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 0.3rem;
+  flex: none;
+}
+
+.site-header__burger span {
+  display: block;
+  height: 2.5px;
+  background: var(--c-nav-link);
+  border-radius: var(--radius-pill);
+  transition: background var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+
+/* Slight taper, echoing the hand-drawn burger in the wireframes. */
+.site-header__burger span:nth-child(2) {
+  width: 85%;
+}
+
+.site-header__burger:hover span {
+  background: var(--c-hot);
+}
+
+.site-header__burger:hover span:nth-child(1) {
+  transform: translateX(2px);
+}
+
+.site-header__burger:hover span:nth-child(3) {
+  transform: translateX(-2px);
+}
+
+/* The text links collapse into the drawer on narrow screens. */
+@media (max-width: 40rem) {
+  .site-header__nav .site-header__link {
+    display: none;
+  }
+}

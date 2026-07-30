@@ -1,0 +1,102 @@
+.site-footer {
+  padding-block: var(--sp-8) var(--sp-7);
+  background: var(--c-bg);
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  text-align: center;
+}
+
+/* The tapered hairline from the wireframe footer. */
+.site-footer__rule {
+  width: min(40rem, 70%);
+  height: 1px;
+  margin: 0 auto var(--sp-5);
+  border: 0;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--c-line) 12%,
+    var(--c-pink-mid) 50%,
+    var(--c-line) 88%,
+    transparent
+  );
+  opacity: 0.7;
+}
+
+.site-footer__lead {
+  color: var(--c-text-dim);
+  max-width: 34ch;
+}
+
+.site-footer__email {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  color: var(--c-pink);
+  text-shadow: var(--text-glow-pink);
+  transition: color var(--dur) var(--ease-out);
+  overflow-wrap: anywhere;
+}
+
+.site-footer__email:hover {
+  color: #fff;
+}
+
+.site-footer__socials {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3) var(--sp-5);
+  margin-top: var(--sp-2);
+}
+
+.site-footer__social {
+  position: relative;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--c-nav-link);
+  transition: color var(--dur) var(--ease-out), text-shadow var(--dur) var(--ease-out);
+}
+
+.site-footer__social:hover {
+  color: var(--c-cyan);
+  text-shadow: var(--glow-cyan);
+}
+
+.site-footer__about {
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-6);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--c-text-dim);
+  transition: border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+.site-footer__about:hover {
+  color: #fff;
+  border-color: var(--c-hot);
+  box-shadow: var(--glow-pink-soft);
+}
+
+.site-footer__legal {
+  margin-top: var(--sp-5);
+  font-size: var(--fs-small);
+  color: var(--c-text-faint);
+}
