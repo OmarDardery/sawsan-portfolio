@@ -49,6 +49,11 @@ export type ManifestEntry = {
   height: number;
   widths: number[];
   blur: string;
+  /**
+   * The derivatives kept their alpha channel. Consumers use this to know the
+   * piece is meant to composite over something rather than fill a box.
+   */
+  hasAlpha: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -96,15 +101,37 @@ async function exists(file: string): Promise<boolean> {
 }
 
 /**
- * Emits `<base>@<width>.avif` and `.webp` for every width that isn't an upscale.
- * Alpha is flattened onto the page background — every one of these sits on dark,
- * and flattening lets the encoders do noticeably better.
+ * Does the source have pixels that are actually see-through?
+ *
+ * This is asked per file rather than assumed per directory because the two
+ * groups don't line up: the `3-ui/Screenshot (*).png` captures all declare an
+ * alpha channel but are fully opaque, while the pieces that genuinely need it
+ * are scattered across three directories.
  */
+async function isTransparent(file: string): Promise<boolean> {
+  const out = await $`magick identify -format "%[opaque]" ${`${file}[0]`}`.text();
+  return out.trim().toLowerCase() === "false";
+}
+
+/**
+ * Flattening onto black compresses better and is right for anything full-bleed,
+ * but it is catastrophic for art that has to sit *on top of* something else: a
+ * transparent foreground plane becomes an opaque black rectangle that hides
+ * every layer behind it. That is exactly what broke the parallax hero — three
+ * planes stacked, only the front one visible — so the alpha is now kept
+ * wherever the source actually uses it.
+ */
+function alphaArgs(transparent: boolean): string[] {
+  return transparent ? [] : ["-background", "#000000", "-flatten"];
+}
+
+/** Emits `<base>@<width>.avif` and `.webp` for every width that isn't an upscale. */
 async function encode(
   source: string,
   base: string,
   ladder: Ladder,
   intrinsicWidth: number,
+  transparent: boolean,
 ): Promise<number[]> {
   const target = join(OUT, base);
   await mkdir(dirname(target), { recursive: true });
@@ -113,6 +140,8 @@ async function encode(
   // Never emit nothing: a source narrower than the smallest rung still needs one file.
   if (widths.length === 0) widths.push(intrinsicWidth);
 
+  const alpha = alphaArgs(transparent);
+
   for (const width of widths) {
     for (const [ext, quality] of [
       ["webp", 78],
@@ -120,7 +149,7 @@ async function encode(
     ] as const) {
       const file = `${target}@${width}.${ext}`;
       if (!FORCE && (await exists(file))) continue;
-      await $`magick ${`${source}[0]`} -background "#000000" -flatten -filter Lanczos -resize ${`${width}x`} -strip -quality ${quality} ${file}`.quiet();
+      await $`magick ${`${source}[0]`} ${alpha} -filter Lanczos -resize ${`${width}x`} -strip -quality ${quality} ${file}`.quiet();
     }
   }
 
@@ -128,9 +157,10 @@ async function encode(
 }
 
 /** A 24px WebP, inlined as a data URI so the blur-up costs zero requests. */
-async function blurDataUri(source: string): Promise<string> {
+async function blurDataUri(source: string, transparent: boolean): Promise<string> {
   const tmp = join(OUT, `.blur-${crypto.randomUUID()}.webp`);
-  await $`magick ${`${source}[0]`} -background "#000000" -flatten -resize ${`${BLUR_WIDTH}x`} -strip -quality 40 ${tmp}`.quiet();
+  const alpha = alphaArgs(transparent);
+  await $`magick ${`${source}[0]`} ${alpha} -resize ${`${BLUR_WIDTH}x`} -strip -quality 40 ${tmp}`.quiet();
   const bytes = await Bun.file(tmp).arrayBuffer();
   await $`rm -f ${tmp}`.quiet();
   return `data:image/webp;base64,${Buffer.from(bytes).toString("base64")}`;
@@ -392,10 +422,11 @@ async function main() {
   for (const { key, relative, base, ladder } of jobs) {
     const source = join(SRC, relative);
     const { width, height } = await probe(source);
-    const widths = await encode(source, base, ladder, width);
-    const blur = await blurDataUri(source);
+    const hasAlpha = await isTransparent(source);
+    const widths = await encode(source, base, ladder, width, hasAlpha);
+    const blur = await blurDataUri(source, hasAlpha);
 
-    manifest.set(key, { base, width, height, widths, blur });
+    manifest.set(key, { base, width, height, widths, blur, hasAlpha });
 
     done += 1;
     if (done % 10 === 0 || done === jobs.length) {
@@ -436,6 +467,7 @@ async function writeManifest(
         `    height: ${entry.height},`,
         `    widths: [${widths}],`,
         `    blur: ${JSON.stringify(entry.blur)},`,
+        `    hasAlpha: ${entry.hasAlpha},`,
         `  },`,
       ].join("\n");
     })
@@ -474,6 +506,13 @@ export type ImageAsset = {
   widths: number[];
   /** 24px WebP data URI for the blur-up placeholder. */
   blur: string;
+  /**
+   * The derivatives kept their alpha channel, because the source really uses
+   * it. These pieces composite over whatever is behind them — the parallax
+   * planes, the title lettering, the cut-out character render — so they must
+   * not be given an opaque backdrop.
+   */
+  hasAlpha: boolean;
 };
 
 /** H.264 / yuv420p / faststart, re-encoded from the MPEG-4 Part 2 originals. */

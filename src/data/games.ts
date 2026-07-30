@@ -25,7 +25,10 @@ export type Game = {
   title: string;
   /** Circular thumbnail for the logo row. */
   avatar: ImageKey;
-  /** Painted title treatment, shown over the parallax hero. */
+  /**
+   * Painted title treatment, shown as the front plane of the parallax hero.
+   * It is a cut-out with real transparency, so it composites onto the scene.
+   */
   titleArt: ImageKey;
   tagline: string;
   /** Verbatim from public/game-dev-first-project/game description.txt. */
@@ -52,7 +55,8 @@ export const GAMES: Game[] = [
     slug: "tota-in-rabbitland",
     title: "Tota in Rabbitland",
     avatar: "avatar:tota",
-    titleArt: "top-background-for-the-parallax-effect/typography.png",
+    /* The Arabic lockup leads the hero; the Latin one lives on /illustration. */
+    titleArt: "top-background-for-the-parallax-effect/arabic typography.png",
     tagline: "A 2D action–adventure platform racing game",
     description: [
       "Tota in Rabbitland is a 2D action–adventure platform racing game that combines fast-paced competition with narrative-driven progression. Instead of using vehicles, competitors race on foot across obstacle-filled tracks inspired by alien planets. The gameplay merges precision-based platforming, time management, and environmental interaction within a story-rich setting.",
@@ -156,15 +160,13 @@ export const GAMES: Game[] = [
       ["3-ui/Screenshot (568).png", "Build — audio settings"],
       ["3-ui/Screenshot (565).png", "Build — credits"],
 
-      // --- lettering & background planes ---------------------------------
-      ["top-background-for-the-parallax-effect/typography.png", "Title lettering"],
-      [
-        "top-background-for-the-parallax-effect/arabic typography.png",
-        "Title lettering — Arabic",
-      ],
-      ["top-background-for-the-parallax-effect/layer 1.png", "Parallax plane — near"],
-      ["top-background-for-the-parallax-effect/Layer 2.png", "Parallax plane — mid"],
-      ["top-background-for-the-parallax-effect/layer 3.png", "Parallax plane — far"],
+      /*
+       * Nothing from top-background-for-the-parallax-effect/ belongs here. Those
+       * five are hero material, not gallery pieces: the three planes only read
+       * as artwork once they're composited, and the two letterings are the
+       * title. They appear in the hero above, in Environment Design's parallax
+       * breakdown, and in Illustration's lettering section.
+       */
     ),
   },
 ];

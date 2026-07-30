@@ -17,7 +17,12 @@
 }
 
 .game__title-art {
-  width: min(34rem, 78vw);
+  /*
+   * Narrower than the Latin lockup this replaced: the Arabic art is 729×599
+   * where the Latin was 784×593, so at equal width it stands a good deal
+   * taller and swallows the scene behind it.
+   */
+  width: min(26rem, 66vw);
   height: auto;
   /*
    * The source lettering already carries its own painted glow; this just seats

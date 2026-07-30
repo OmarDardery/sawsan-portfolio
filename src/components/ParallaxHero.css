@@ -5,7 +5,11 @@
   --my: 0;
 
   position: relative;
-  /* Nearly the full viewport, so the scene is the page rather than a banner. */
+  /*
+   * Nearly the full viewport, so the scene is the page rather than a banner.
+   * The art is 16:9 and covers the box, so a portrait viewport crops it hard
+   * from the sides — narrow screens get a shorter hero instead (see below).
+   */
   min-height: 82vh;
   min-height: min(88svh, 52rem);
   overflow: hidden;
@@ -21,21 +25,25 @@
 .parallax__layer {
   position: absolute;
   /*
-   * Overscanned on every side so no plane ever exposes an edge at the far end
-   * of its travel. The deepest layer moves 200px vertically and 56px
-   * horizontally, and the extra `--zoom` on top gives the front planes room to
-   * swing further than the ones behind them.
+   * Overscanned equally on every side so no plane ever exposes an edge at the
+   * far end of its travel — the deepest moves 200px vertically and 56px
+   * horizontally. Equal inset matters as much as the overscan does: it is what
+   * makes all three planes share one framing.
    */
   inset: -14%;
   will-change: transform;
   transform: translate3d(
-      calc(var(--mx) * var(--drift, 0px)),
-      calc((var(--p) - 0.5) * var(--depth, 0px) + var(--my) * var(--drift, 0px) * 0.5),
-      0
-    )
-    scale(var(--zoom, 1));
+    calc(var(--mx) * var(--drift, 0px)),
+    calc((var(--p) - 0.5) * var(--depth, 0px) + var(--my) * var(--drift, 0px) * 0.5),
+    0
+  );
 }
 
+/*
+ * Identical framing on every plane. The three layers are one painting cut into
+ * depths — same size, same crop, same anchor — so any difference here shows up
+ * as the ground line stepping between them.
+ */
 .parallax__layer img {
   width: 100%;
   height: 100%;
@@ -60,31 +68,60 @@
   pointer-events: none;
 }
 
+/*
+ * Kept shallow on purpose. The bottom of the scene is where the ground, the log
+ * and the water are — the most detailed part of the painting — so a deep fade
+ * blacks out the artwork rather than seating it.
+ */
 .parallax__fade {
   position: absolute;
   inset: auto 0 0 0;
-  height: 34%;
-  background: linear-gradient(to bottom, transparent, var(--c-bg) 94%);
+  height: 20%;
+  background: linear-gradient(to bottom, transparent, var(--c-bg));
   pointer-events: none;
 }
 
+/*
+ * The title block is the front-most plane of the composition, so it travels
+ * further than any painted layer (the nearest of those drifts 56px). It moves
+ * *against* the cursor, which reads as the scene parallaxing behind a title
+ * that stays with the viewer.
+ *
+ * It sits in the upper third rather than dead centre: Sawsan's artwork puts the
+ * rocket rabbit across the middle of the frame, and a centred title lands right
+ * on top of it.
+ */
 .parallax__content {
+  --title-drift: 72px;
+  --title-lift: 96px;
+
   position: relative;
   z-index: 1;
   display: grid;
-  place-items: center;
+  align-content: start;
+  justify-items: center;
   min-height: inherit;
-  padding: calc(var(--header-h) / 2) var(--gutter) var(--sp-8);
-  /*
-   * The title rides in front of every plane, so it counter-drifts: it moves
-   * against the cursor and lifts as the hero scrolls away. That opposition is
-   * what sells it as sitting in the scene rather than printed on top of it.
-   */
+  padding: calc(var(--header-h) + var(--sp-6)) var(--gutter) var(--sp-8);
   transform: translate3d(
-    calc(var(--mx) * -16px),
-    calc(var(--my) * -8px + (var(--p) - 0.5) * -70px),
+    calc(var(--mx) * var(--title-drift) * -1),
+    calc(var(--my) * var(--title-drift) * -0.4 + (var(--p) - 0.5) * var(--title-lift) * -1),
     0
   );
+}
+
+/*
+ * A 16:9 scene in a tall viewport crops to a narrow vertical slice, so phones
+ * get a hero shaped closer to the artwork and a title that travels less.
+ */
+@media (max-width: 48rem) {
+  .parallax {
+    min-height: min(62svh, 30rem);
+  }
+
+  .parallax__content {
+    --title-drift: 32px;
+    --title-lift: 56px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

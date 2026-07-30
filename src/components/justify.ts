@@ -31,6 +31,18 @@ export type JustifyOptions = {
 export const GALLERY_GAP = 12;
 
 /**
+ * Pixels shaved off the container before packing.
+ *
+ * Rows are built to fill the width *exactly*, and flex wraps on the slightest
+ * overflow. Without this margin, a sub-pixel rounding error in the last tile of
+ * a row is enough to push it onto the next line — and since every following
+ * tile then shifts along too, one fractional pixel visibly cascades the whole
+ * gallery out of shape. A pixel of slack is invisible and makes the wrap
+ * deterministic.
+ */
+export const GALLERY_SAFETY = 1;
+
+/**
  * Layout metrics for a given container width.
  *
  * Lives here rather than in the component so the tests exercise the same
@@ -78,7 +90,7 @@ export function layoutAspect(aspect: number, width: number): number {
 
 export function justify(aspects: number[], options: JustifyOptions): JustifiedRow[] {
   const { target, gap } = options;
-  const width = Math.max(1, options.width);
+  const width = Math.max(1, options.width - GALLERY_SAFETY);
 
   const rows: JustifiedRow[] = [];
   let current: number[] = [];

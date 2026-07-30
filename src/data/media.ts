@@ -26,6 +26,8 @@ export type Picture = {
   height: number;
   aspect: number;
   blur: string;
+  /** Composites over what's behind it — must not be given an opaque backdrop. */
+  hasAlpha: boolean;
 };
 
 const MEDIA_ROOT = "/media";
@@ -57,6 +59,7 @@ export function picture(key: ImageKey): Picture {
     height: entry.height,
     aspect: entry.width / entry.height,
     blur: entry.blur,
+    hasAlpha: entry.hasAlpha,
   };
 }
 

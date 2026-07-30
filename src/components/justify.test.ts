@@ -13,7 +13,7 @@ import { expect, test } from "bun:test";
 import { GAMES } from "../data/games";
 import { IMAGES } from "../data/manifest.generated";
 import { picture } from "../data/media";
-import { galleryMetrics, justify, layoutAspect } from "./justify";
+import { GALLERY_SAFETY, galleryMetrics, justify, layoutAspect } from "./justify";
 
 /** The full first-project gallery — the widest spread of shapes in the site. */
 const galleryAspects = GAMES[0]!.gallery.map(item => picture(item.key).aspect);
@@ -57,7 +57,7 @@ test("every row but the last fills the width exactly — no gaps", () => {
       const used =
         row.indices.reduce((sum, i) => sum + laid[i]! * row.height, 0) +
         metrics.gap * (row.indices.length - 1);
-      expect(Math.abs(used - width)).toBeLessThan(0.5);
+      expect(Math.abs(used - (width - GALLERY_SAFETY))).toBeLessThan(0.5);
     }
   }
 });

@@ -34,8 +34,9 @@
 }
 
 /*
- * Once loaded the placeholder is redundant, and leaving it behind a
- * transparent PNG (the character renders) shows a blurred ghost.
+ * Once the real bytes are in, the placeholder is just a layer to composite.
+ * (Cut-out artwork never gets one in the first place — ProgressiveImage omits
+ * the blur for images with alpha, since there is no rectangle to blur up from.)
  */
 .p-img.is-loaded {
   background-image: none !important;

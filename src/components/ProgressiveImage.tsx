@@ -41,7 +41,13 @@ export function ProgressiveImage({
       style={{
         // Reserves the box. `cover` containers size themselves instead.
         aspectRatio: cover ? undefined : `${img.width} / ${img.height}`,
-        backgroundImage: `url("${img.blur}")`,
+        /*
+         * A cut-out piece — lettering, a character render, a parallax plane —
+         * has no rectangle to blur up from. Filling its box with a scaled-up
+         * placeholder would put a coloured slab behind artwork that is supposed
+         * to be see-through, so those load straight in.
+         */
+        backgroundImage: img.hasAlpha ? undefined : `url("${img.blur}")`,
       }}
     >
       <picture>

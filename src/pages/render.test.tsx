@@ -9,6 +9,7 @@
  *     drifted apart.
  */
 
+import { $ } from "bun";
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
@@ -88,13 +89,18 @@ test("every media reference in the content data resolves", () => {
 /**
  * "Every first-project material should go in the first game's gallery."
  *
- * Excluded on purpose: the two `- Copy` exports, which are byte-for-byte
- * repeats of a piece already in the set, and `avatar:tota`, which is a crop of
- * the render pose generated for the section-nav circle rather than a work in
- * its own right.
+ * Excluded on purpose:
+ *  - the two `- Copy` exports, byte-for-byte repeats of a piece already in the set;
+ *  - `avatar:tota`, a crop of the render pose made for the section-nav circle;
+ *  - everything in `top-background-for-the-parallax-effect/`, which is hero
+ *    material rather than gallery pieces — the three planes only read as artwork
+ *    once composited, and the two letterings are the title.
  */
 test("the first game's gallery holds every first-project still", () => {
-  const excluded = (key: string) => key.includes("- Copy") || key.startsWith("avatar:");
+  const excluded = (key: string) =>
+    key.includes("- Copy") ||
+    key.startsWith("avatar:") ||
+    key.startsWith("top-background-for-the-parallax-effect/");
 
   const shown = new Set<string>(GAMES[0]!.gallery.map(item => item.key));
   const missing = Object.keys(IMAGES).filter(key => !excluded(key) && !shown.has(key));
@@ -119,6 +125,46 @@ test("no piece appears twice in the same gallery", () => {
   }
 
   expect(duplicated).toEqual([]);
+});
+
+/**
+ * Cut-out artwork must still be cut out after encoding.
+ *
+ * The pipeline used to flatten every derivative onto black, which turned the
+ * parallax planes into opaque rectangles — stacked, the front one hid the two
+ * behind it and the hero showed a single plane sliding around. Nothing errored;
+ * it just looked like a CSS bug. So the alpha channel is asserted directly on
+ * the shipped bytes.
+ *
+ * WebP is the format checked because it stores alpha only when there is alpha
+ * to store. AVIF here always carries a channel, opaque or not, so it can't
+ * distinguish the two cases.
+ */
+test("images that need transparency still have it after encoding", async () => {
+  const flattened: string[] = [];
+
+  for (const entry of Object.values(IMAGES)) {
+    if (!entry.hasAlpha) continue;
+
+    const file = `public/media/${entry.base}@${entry.widths[0]}.webp`;
+    // Reports e.g. "srgba 4.0" or "srgb 3.0" — the colourspace is the first token,
+    // and "srgba" / "graya" carry alpha where "srgb" / "gray" do not.
+    const out = await $`magick identify -format "%[channels]" ${file}`.text();
+    const space = out.trim().split(/\s+/)[0] ?? "";
+    if (!space.endsWith("a")) flattened.push(`${file} (${space})`);
+  }
+
+  expect(flattened).toEqual([]);
+});
+
+/** The hero only composites if its planes are transparent. */
+test("the parallax planes and title art are transparent", () => {
+  const opaque = [GAMES[0]!.titleArt, ...GAMES[0]!.parallax.map(l => l.key)]
+    // The far plane is the backdrop — it is meant to be solid.
+    .filter(key => !key.endsWith("layer 3.png"))
+    .filter(key => !picture(key).hasAlpha);
+
+  expect(opaque).toEqual([]);
 });
 
 /**

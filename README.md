@@ -31,6 +31,16 @@ deployed:
 - **Images** → AVIF + WebP at 2–3 widths, plus a 24px blur placeholder inlined as a
   data URI. 64 sources, 130 MB → ~15 MB. Driven by ImageMagick through `Bun.$`, so
   there's no `sharp` dependency.
+
+**Transparency is preserved only where the source actually uses it.** Flattening onto
+black compresses better and is right for anything full-bleed, but it is fatal for art
+that composites over something else — a transparent foreground plane becomes an opaque
+rectangle that hides every layer behind it, which is precisely how the parallax hero
+broke. The script asks `magick identify -format '%[opaque]'` per file rather than
+assuming per directory, because the two groups don't line up: the `3-ui/Screenshot (*)`
+captures all declare an alpha channel but are fully opaque, while the eight pieces that
+genuinely need it are spread across three directories. Each manifest entry records
+`hasAlpha`, and `bun test` asserts the shipped WebP still carries the channel.
 - **Looping clips** → the 13 character cycles, re-encoded to 720p H.264. 12 MB → 696 KB.
 - **Cutscenes + gameplay** → 11 videos re-encoded to 720p H.264. 373 MB → 32 MB, with
   the 3½-minute gameplay capture alone going 267 MB → 24 MB.
@@ -73,6 +83,16 @@ would otherwise be 64px-tall slivers. Below 460px every piece takes its own row.
 travel) and `drift` (cursor travel) in `src/data/games.ts`, and `useParallax` writes
 `--p`, `--mx` and `--my` onto the hero from one shared rAF loop. CSS does the
 transforms, so nothing re-renders while scrolling.
+
+The hero composites four assets from `top-background-for-the-parallax-effect/`: the far
+forest (opaque backdrop), the mid plane with Tota and the rocket rabbit, the foreground
+tree and grass, and the Arabic title lockup as the front-most plane. The three painted
+planes are **one picture cut into depths**, so they share an identical framing —
+same `inset`, same `object-fit: cover`, same `object-position`. Deliberately no
+per-plane scaling: separation comes from travel alone, because zooming them by different
+amounts about their centres makes the ground line step between layers. The title block
+travels furthest and *against* the cursor, and sits in the upper third — the artwork puts
+the rabbit across the middle of the frame, where a centred title would land on top of it.
 
 The pointer value is eased toward its target ~7% per frame. That lag is the whole
 character of the effect — tracking the cursor 1:1 reads as twitchy. Pointer drift is

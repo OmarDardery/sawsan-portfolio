@@ -182,14 +182,12 @@ export const CATEGORIES: Category[] = [
       {
         kind: "gallery",
         title: "Antagonists",
-        note: "The sibling giants and their enforcers, from first pass to final.",
+        note: "The sibling giants who run the race, and their enforcers.",
         items: items(
           ["1-base/new evil characters.jpg", "Giants — final designs" ],
           ["1-base/evil male character sheet.jpg", "Giant brother — character sheet"],
           ["1-base/evil female colors.jpg", "Giant sister — colour keys"],
           ["1-base/evil rabbit character sheet.jpg", "Evil rabbit — character sheet"],
-          ["1-base/old male evil character.jpg", "Giant brother — earlier pass"],
-          ["1-base/old female evil character.jpg", "Giant sister — earlier pass"],
         ),
       },
     ],

@@ -35,12 +35,17 @@ export function ParallaxHero({ layers, children, priority = false }: Props) {
             <div
               key={layer.key}
               className="parallax__layer"
+              /*
+               * Depth and drift only — deliberately no per-plane scaling. These
+               * three planes are painted to register with each other exactly
+               * (the ground line and the log run straight across all of them),
+               * and zooming them by different amounts about their centres pulls
+               * that composite apart. Separation comes from travel alone.
+               */
               style={
                 {
                   "--depth": `${layer.depth}px`,
                   "--drift": `${layer.drift}px`,
-                  /* Front planes sit closer, so they read slightly larger. */
-                  "--zoom": 1 + i * 0.03,
                 } as React.CSSProperties
               }
             >

@@ -13,9 +13,15 @@
 }
 
 .gallery__cell {
-  /* The width is set inline; never let flex renegotiate it. */
-  flex: 0 0 auto;
+  /*
+   * The width is set inline and the packer already fits the row to the line, so
+   * there is nothing to grow into. Shrink stays enabled as a backstop: if a row
+   * ever does come out a fraction too wide, compressing it imperceptibly is far
+   * better than wrapping the last tile and cascading every row after it.
+   */
+  flex: 0 1 auto;
   max-width: 100%;
+  min-width: 0;
 }
 
 .gallery__tile {
