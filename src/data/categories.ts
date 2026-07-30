@@ -164,10 +164,10 @@ export const CATEGORIES: Category[] = [
         title: "Tota",
         note: "The playable character — a human girl abducted into the giants’ race.",
         items: items(
-          ["1-base/tota character sheet.jpg", "Tota — character sheet", "wide"],
+          ["1-base/tota character sheet.jpg", "Tota — character sheet" ],
           ["1-base/tota render pose.png", "Tota — final render pose"],
           ["1-base/tota colors.jpg", "Tota — colour keys"],
-          ["1-base/tota exprisions.jpg", "Tota — expression sheet", "wide"],
+          ["1-base/tota exprisions.jpg", "Tota — expression sheet" ],
         ),
       },
       {
@@ -176,11 +176,7 @@ export const CATEGORIES: Category[] = [
         items: items(
           ["1-base/onion character sheet.jpg", "Onion — character sheet"],
           ["1-base/commentator.jpg", "Race commentator"],
-          [
-            "1-base/Height difference between characters.jpg",
-            "Cast height comparison",
-            "wide",
-          ],
+          ["1-base/Height difference between characters.jpg", "Cast height comparison"],
         ),
       },
       {
@@ -188,7 +184,7 @@ export const CATEGORIES: Category[] = [
         title: "Antagonists",
         note: "The sibling giants and their enforcers, from first pass to final.",
         items: items(
-          ["1-base/new evil characters.jpg", "Giants — final designs", "wide"],
+          ["1-base/new evil characters.jpg", "Giants — final designs" ],
           ["1-base/evil male character sheet.jpg", "Giant brother — character sheet"],
           ["1-base/evil female colors.jpg", "Giant sister — colour keys"],
           ["1-base/evil rabbit character sheet.jpg", "Evil rabbit — character sheet"],
@@ -220,7 +216,7 @@ export const CATEGORIES: Category[] = [
         kind: "gallery",
         title: "Final level art",
         items: items(
-          ["2-final-concept/level 0.jpg", "Level 0", "wide"],
+          ["2-final-concept/level 0.jpg", "Level 0" ],
           ["2-final-concept/level 1 pt1.jpg", "Level 1 — part 1"],
           ["2-final-concept/level1 pt2.jpg", "Level 1 — part 2"],
           ["2-final-concept/level 2 pt1.jpg", "Level 2 — part 1"],
@@ -236,12 +232,12 @@ export const CATEGORIES: Category[] = [
         title: "Sketches & blockouts",
         note: "Earlier passes, kept to show how the arenas were found.",
         items: items(
-          ["1-base/level1.jpg", "Level 1 — blockout", "wide"],
+          ["1-base/level1.jpg", "Level 1 — blockout" ],
           ["1-base/level 2 pt1.jpg", "Level 2 — blockout, part 1"],
           ["1-base/level 2 pt2.jpg", "Level 2 — blockout, part 2"],
           ["1-base/level2p2.jpg", "Level 2 — revision"],
           ["1-base/old level2 sketct.jpg", "Level 2 — first sketch"],
-          ["1-base/level 3.jpg", "Level 3 — blockout", "wide"],
+          ["1-base/level 3.jpg", "Level 3 — blockout" ],
           ["1-base/level 3 sketch 1.jpg", "Level 3 — sketch 1"],
           ["1-base/level 3 sketch 2.jpg", "Level 3 — sketch 2"],
         ),
@@ -250,7 +246,7 @@ export const CATEGORIES: Category[] = [
         kind: "gallery",
         title: "Props & obstacles",
         items: items(
-          ["1-base/level obstacles.jpg", "Obstacle set", "wide"],
+          ["1-base/level obstacles.jpg", "Obstacle set" ],
           ["1-base/level1 assets.jpg", "Level 1 — asset sheet"],
           ["1-base/level 2assets.jpg", "Level 2 — asset sheet"],
           ["1-base/assets.jpg", "Shared props — first pass"],
@@ -272,12 +268,12 @@ export const CATEGORIES: Category[] = [
         kind: "gallery",
         title: "Key art",
         items: items(
-          ["2-final-concept/splash.png", "Splash illustration", "wide"],
+          ["2-final-concept/splash.png", "Splash illustration" ],
           ["2-final-concept/shot 4-castle.jpg", "The castle"],
           ["2-final-concept/shot 5 space.jpg", "Intergalactic realm"],
           ["2-final-concept/shot 3 -intro.jpg", "Intro key art"],
           ["2-final-concept/shot6-intro.jpg", "Shot 6 key art"],
-          ["1-base/ingame-scene1.jpg", "In-game scene study", "wide"],
+          ["1-base/ingame-scene1.jpg", "In-game scene study" ],
         ),
       },
       {
@@ -298,7 +294,7 @@ export const CATEGORIES: Category[] = [
         items: items(
           ["3-ui/cards.png", "Ability card set"],
           ["3-ui/card pop.png", "Card reveal treatment"],
-          ["3-ui/ingame.jpg", "In-game HUD", "wide"],
+          ["3-ui/ingame.jpg", "In-game HUD" ],
         ),
       },
     ],

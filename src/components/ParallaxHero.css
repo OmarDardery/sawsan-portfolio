@@ -1,8 +1,13 @@
 .parallax {
-  --p: 0; /* written by useParallax each frame */
+  /* written by useParallax each frame */
+  --p: 0;
+  --mx: 0;
+  --my: 0;
 
   position: relative;
-  min-height: clamp(26rem, 68vh, 44rem);
+  /* Nearly the full viewport, so the scene is the page rather than a banner. */
+  min-height: 82vh;
+  min-height: min(88svh, 52rem);
   overflow: hidden;
   background: var(--c-surface-3);
   isolation: isolate;
@@ -16,12 +21,19 @@
 .parallax__layer {
   position: absolute;
   /*
-   * Oversized vertically so the layer never reveals an edge at either end of
-   * its travel — the tallest depth is 200px, and this gives ~3x headroom.
+   * Overscanned on every side so no plane ever exposes an edge at the far end
+   * of its travel. The deepest layer moves 200px vertically and 56px
+   * horizontally, and the extra `--zoom` on top gives the front planes room to
+   * swing further than the ones behind them.
    */
-  inset: -18% 0;
+  inset: -14%;
   will-change: transform;
-  transform: translate3d(0, calc(var(--p) * var(--depth) - var(--depth) * 0.5), 0);
+  transform: translate3d(
+      calc(var(--mx) * var(--drift, 0px)),
+      calc((var(--p) - 0.5) * var(--depth, 0px) + var(--my) * var(--drift, 0px) * 0.5),
+      0
+    )
+    scale(var(--zoom, 1));
 }
 
 .parallax__layer img {
@@ -31,12 +43,28 @@
   object-position: center 40%;
 }
 
-/* Blends the artwork down into the pure-black page body, as in reference.jpeg. */
+/*
+ * Seats the scene in the page: a vignette pulls the eye to the middle where the
+ * title art sits, and the fade blends the artwork down into the pure-black page
+ * body, as in reference.jpeg.
+ */
+.parallax__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    118% 82% at 50% 42%,
+    transparent 38%,
+    rgb(4 2 8 / 0.42) 78%,
+    rgb(4 2 8 / 0.72) 100%
+  );
+  pointer-events: none;
+}
+
 .parallax__fade {
   position: absolute;
   inset: auto 0 0 0;
-  height: 45%;
-  background: linear-gradient(to bottom, transparent, var(--c-bg) 92%);
+  height: 34%;
+  background: linear-gradient(to bottom, transparent, var(--c-bg) 94%);
   pointer-events: none;
 }
 
@@ -47,11 +75,22 @@
   place-items: center;
   min-height: inherit;
   padding: calc(var(--header-h) / 2) var(--gutter) var(--sp-8);
+  /*
+   * The title rides in front of every plane, so it counter-drifts: it moves
+   * against the cursor and lifts as the hero scrolls away. That opposition is
+   * what sells it as sitting in the scene rather than printed on top of it.
+   */
+  transform: translate3d(
+    calc(var(--mx) * -16px),
+    calc(var(--my) * -8px + (var(--p) - 0.5) * -70px),
+    0
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .parallax__layer {
-    /* useParallax parks --p at 0.5, and no transitions run. */
+  .parallax__layer,
+  .parallax__content {
+    /* useParallax parks --p at 0.5 and the pointer at 0; no transitions run. */
     will-change: auto;
   }
 }

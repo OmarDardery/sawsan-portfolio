@@ -50,6 +50,35 @@ every shipped video is really H.264, and the payload stays under the deploy ceil
 
 Flags: `bun run assets --force` regenerates everything (the default is incremental).
 
+## Gallery layout
+
+`Gallery` lays pieces out in justified rows — every tile in a row shares a height,
+every row fills the full width. The packing is computed in `src/components/justify.ts`
+rather than left to `flex-grow`, because flex has no way to say *"and never taller
+than this"*: a piece that happens to land alone on a line stretches to the full width,
+which is how the previous layout ended up with images three times the size of their
+neighbours. The computed version caps every row at a target height, so the two failure
+modes it replaced — black gaps between pieces, and oversized images — are both
+structural impossibilities now, and `justify.test.ts` asserts that against the real
+artwork at five viewport widths.
+
+Two aspect ratios get clamped for layout only (the lightbox always shows the piece
+whole): the 1721×4325 portrait, and — on phones — the 5.4:1 level panoramas, which
+would otherwise be 64px-tall slivers. Below 460px every piece takes its own row.
+
+## Parallax
+
+`ParallaxHero` is driven by both scroll and pointer, in the manner of the
+[Crowsworn](https://crowsworn.com/) hero: each plane has its own `depth` (scroll
+travel) and `drift` (cursor travel) in `src/data/games.ts`, and `useParallax` writes
+`--p`, `--mx` and `--my` onto the hero from one shared rAF loop. CSS does the
+transforms, so nothing re-renders while scrolling.
+
+The pointer value is eased toward its target ~7% per frame. That lag is the whole
+character of the effect — tracking the cursor 1:1 reads as twitchy. Pointer drift is
+only bound for `(hover: hover) and (pointer: fine)`, and the entire effect is skipped
+under `prefers-reduced-motion`.
+
 ## Adding content
 
 Everything is data-driven; no component changes needed.
@@ -57,7 +86,7 @@ Everything is data-driven; no component changes needed.
 | To add | Edit |
 |---|---|
 | A gallery piece, section, or category | `src/data/categories.ts` |
-| A game (gets its own parallax hero, video and anchor) | `src/data/games.ts` |
+| A game — parallax hero, video, anchor, project gallery | `src/data/games.ts` |
 | Contact links, bio, portrait, résumé | `src/data/site.ts` |
 
 New source images need `bun run assets` re-run so the manifest picks them up.

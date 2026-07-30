@@ -111,14 +111,18 @@ export function formatDuration(seconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** A gallery tile: an image plus the caption shown in the lightbox. */
+/**
+ * A gallery tile: an image plus the caption shown in the lightbox.
+ *
+ * There is deliberately no size flag. The gallery lays pieces out in justified
+ * rows and takes each tile's proportions from the manifest, so emphasis comes
+ * from the artwork's own shape rather than from a hand-picked "this one is big".
+ */
 export type GalleryItem = {
   key: ImageKey;
   caption: string;
-  /** Wide pieces claim two grid columns; set by the page data. */
-  wide?: boolean;
 };
 
-export function items(...list: Array<[ImageKey, string] | [ImageKey, string, "wide"]>): GalleryItem[] {
-  return list.map(([key, caption, wide]) => ({ key, caption, wide: wide === "wide" }));
+export function items(...list: Array<[ImageKey, string]>): GalleryItem[] {
+  return list.map(([key, caption]) => ({ key, caption }));
 }

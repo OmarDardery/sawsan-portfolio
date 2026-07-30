@@ -13,12 +13,15 @@ type Props = {
 };
 
 /**
- * Full-bleed layered background that separates as the page scrolls
- * ("theParallax effect Background ... works with the mouse scroll" — p03/p04).
+ * Full-bleed layered background that separates as the page scrolls and drifts
+ * with the cursor ("theParallax effect Background ... works with the mouse
+ * scroll" — p03/p04), built like the Crowsworn hero: each plane sits on its own
+ * depth and the scene keeps reacting once the page has stopped moving.
  *
- * The scroll position arrives as a single `--p` custom property set by
- * useParallax; each layer's travel is `--p * --depth`, so the whole effect is
- * one composited transform per layer and zero React renders.
+ * Scroll and pointer arrive as `--p`, `--mx` and `--my` custom properties set
+ * by useParallax; each layer's travel is those multiplied by its own `--depth`
+ * and `--drift`, so the whole effect is one composited transform per layer and
+ * zero React renders.
  */
 export function ParallaxHero({ layers, children, priority = false }: Props) {
   const ref = useParallax<HTMLDivElement>();
@@ -32,7 +35,14 @@ export function ParallaxHero({ layers, children, priority = false }: Props) {
             <div
               key={layer.key}
               className="parallax__layer"
-              style={{ "--depth": `${layer.depth}px` } as React.CSSProperties}
+              style={
+                {
+                  "--depth": `${layer.depth}px`,
+                  "--drift": `${layer.drift}px`,
+                  /* Front planes sit closer, so they read slightly larger. */
+                  "--zoom": 1 + i * 0.03,
+                } as React.CSSProperties
+              }
             >
               <img
                 src={img.src}
@@ -48,6 +58,7 @@ export function ParallaxHero({ layers, children, priority = false }: Props) {
             </div>
           );
         })}
+        <div className="parallax__vignette" />
         <div className="parallax__fade" />
       </div>
 

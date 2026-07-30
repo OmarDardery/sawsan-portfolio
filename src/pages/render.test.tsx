@@ -86,6 +86,42 @@ test("every media reference in the content data resolves", () => {
 });
 
 /**
+ * "Every first-project material should go in the first game's gallery."
+ *
+ * Excluded on purpose: the two `- Copy` exports, which are byte-for-byte
+ * repeats of a piece already in the set, and `avatar:tota`, which is a crop of
+ * the render pose generated for the section-nav circle rather than a work in
+ * its own right.
+ */
+test("the first game's gallery holds every first-project still", () => {
+  const excluded = (key: string) => key.includes("- Copy") || key.startsWith("avatar:");
+
+  const shown = new Set<string>(GAMES[0]!.gallery.map(item => item.key));
+  const missing = Object.keys(IMAGES).filter(key => !excluded(key) && !shown.has(key));
+
+  expect(missing).toEqual([]);
+});
+
+test("no piece appears twice in the same gallery", () => {
+  const duplicated: string[] = [];
+
+  for (const list of [
+    GAMES.flatMap(g => g.gallery),
+    ...CATEGORIES.flatMap(c =>
+      (c.sections ?? []).flatMap(s => (s.kind === "gallery" ? [s.items] : [])),
+    ),
+  ]) {
+    const seen = new Set<string>();
+    for (const item of list) {
+      if (seen.has(item.key)) duplicated.push(item.key);
+      seen.add(item.key);
+    }
+  }
+
+  expect(duplicated).toEqual([]);
+});
+
+/**
  * Every playable file must actually be playable. The originals were MPEG-4
  * Part 2 (`mp4v`), which browsers silently refuse to decode — the symptom is an
  * empty coloured box, with no console error. `bun run assets` re-encodes to
