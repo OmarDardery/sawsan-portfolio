@@ -15,8 +15,21 @@ import { IMAGES } from "../data/manifest.generated";
 import { picture } from "../data/media";
 import { GALLERY_SAFETY, galleryMetrics, justify, layoutAspect } from "./justify";
 
-/** The full first-project gallery — the widest spread of shapes in the site. */
-const galleryAspects = GAMES[0]!.gallery.map(item => picture(item.key).aspect);
+/**
+ * The runs the gallery actually packs: one per group of every project. Grouping
+ * matters to the packer — a group of one or two pieces is a last row with
+ * nothing before it, which is where stretching used to show up — and the two
+ * games bring different shapes, panoramic level art against near-square phone
+ * deck pages.
+ */
+const galleryRuns = GAMES.flatMap(game =>
+  game.gallery.flatMap(section =>
+    section.groups.map(group => group.items.map(item => picture(item.key).aspect)),
+  ),
+);
+
+/** The same pieces as one long run, as the packer saw them before the regrouping. */
+const galleryAspects = galleryRuns.flat();
 
 /** Every still, regardless of where it's used. */
 const allAspects = Object.values(IMAGES).map(entry => entry.width / entry.height);
@@ -32,15 +45,17 @@ function layout(aspects: number[], width: number) {
 
 test("every piece is placed exactly once", () => {
   for (const width of widths) {
-    const { rows } = layout(galleryAspects, width);
-    const placed = rows.flatMap(row => row.indices).sort((a, b) => a - b);
-    expect(placed).toEqual(galleryAspects.map((_, i) => i));
+    for (const aspects of galleryRuns) {
+      const { rows } = layout(aspects, width);
+      const placed = rows.flatMap(row => row.indices).sort((a, b) => a - b);
+      expect(placed).toEqual(aspects.map((_, i) => i));
+    }
   }
 });
 
 test("no row is taller than the target, at any width", () => {
   for (const width of widths) {
-    for (const aspects of [galleryAspects, allAspects]) {
+    for (const aspects of [...galleryRuns, galleryAspects, allAspects]) {
       const { rows, metrics } = layout(aspects, width);
       const tallest = Math.max(...rows.map(r => r.height));
       // Half a pixel of float slack.
@@ -51,13 +66,15 @@ test("no row is taller than the target, at any width", () => {
 
 test("every row but the last fills the width exactly — no gaps", () => {
   for (const width of widths) {
-    const { rows, laid, metrics } = layout(galleryAspects, width);
+    for (const aspects of galleryRuns) {
+      const { rows, laid, metrics } = layout(aspects, width);
 
-    for (const row of rows.slice(0, -1)) {
-      const used =
-        row.indices.reduce((sum, i) => sum + laid[i]! * row.height, 0) +
-        metrics.gap * (row.indices.length - 1);
-      expect(Math.abs(used - (width - GALLERY_SAFETY))).toBeLessThan(0.5);
+      for (const row of rows.slice(0, -1)) {
+        const used =
+          row.indices.reduce((sum, i) => sum + laid[i]! * row.height, 0) +
+          metrics.gap * (row.indices.length - 1);
+        expect(Math.abs(used - (width - GALLERY_SAFETY))).toBeLessThan(0.5);
+      }
     }
   }
 });
@@ -72,13 +89,15 @@ test("no tile collapses into a sliver", () => {
   const FLOOR = 90; // px, in either dimension
 
   for (const width of widths) {
-    const { rows, laid } = layout(galleryAspects, width);
+    for (const aspects of galleryRuns) {
+      const { rows, laid } = layout(aspects, width);
 
-    for (const row of rows) {
-      expect(row.height).toBeGreaterThanOrEqual(FLOOR);
+      for (const row of rows) {
+        expect(row.height).toBeGreaterThanOrEqual(FLOOR);
 
-      const narrowest = Math.min(...row.indices.map(i => laid[i]! * row.height));
-      expect(narrowest).toBeGreaterThanOrEqual(FLOOR);
+        const narrowest = Math.min(...row.indices.map(i => laid[i]! * row.height));
+        expect(narrowest).toBeGreaterThanOrEqual(FLOOR);
+      }
     }
   }
 });

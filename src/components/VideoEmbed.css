@@ -1,6 +1,7 @@
 .video {
   position: relative;
-  aspect-ratio: 16 / 9;
+  /* Set per video from the manifest; 16:9 is the fallback for YouTube embeds. */
+  aspect-ratio: var(--video-ratio, 16 / 9);
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--c-surface-3);
@@ -28,6 +29,13 @@
 
 .video__img {
   height: 100%;
+}
+
+/* The extracted frame is a bare <img>, not a ProgressiveImage, so it needs the
+   fit that ProgressiveImage's `cover` would have given it. */
+.video__img--frame {
+  width: 100%;
+  object-fit: cover;
 }
 
 .video__poster .video__img img {

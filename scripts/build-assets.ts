@@ -18,8 +18,17 @@ import { $ } from "bun";
 import { mkdir, readdir, stat } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 
+import { CLIPS, IMAGES, VIDEOS } from "../src/data/manifest.generated";
+
 const ROOT = join(import.meta.dir, "..");
 const SRC = join(ROOT, "public/game-dev-first-project");
+/**
+ * Shanabawi arrived as its own archive rather than as folders inside the first
+ * project's, so it gets its own root. Its directory names carry the game name,
+ * which is what keeps the two projects' manifest keys from colliding — both
+ * archives have a `ui` folder.
+ */
+const SRC_SHANABAWI = join(ROOT, "public/game-dev-second-project");
 const OUT = join(ROOT, "public/media");
 const MANIFEST = join(ROOT, "src/data/manifest.generated.ts");
 
@@ -137,6 +146,15 @@ async function encode(
   await mkdir(dirname(target), { recursive: true });
 
   const widths = WIDTHS[ladder].filter(w => w <= intrinsicWidth);
+  /*
+   * A source smaller than the ladder's top rung keeps its own width as the top
+   * rung. Otherwise it is downsampled to whatever rung sits below it and the
+   * difference is gone for good — the 898px Shanabawi hero crop would have
+   * shipped at 720 and been stretched back out over a 1440px viewport. There is
+   * no upscaling here either way; this only stops detail being thrown away.
+   */
+  const top = WIDTHS[ladder][0]!;
+  if (intrinsicWidth < top) widths.unshift(intrinsicWidth);
   // Never emit nothing: a source narrower than the smallest rung still needs one file.
   if (widths.length === 0) widths.push(intrinsicWidth);
 
@@ -172,12 +190,25 @@ async function blurDataUri(source: string, transparent: boolean): Promise<string
 
 const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png"]);
 
-/** Everything under these directories is processed with the given ladder. */
-const IMAGE_DIRS: Array<{ dir: string; ladder: Ladder }> = [
+/**
+ * Everything under these directories is processed with the given ladder.
+ * `root` defaults to the first project's archive.
+ */
+const IMAGE_DIRS: Array<{ dir: string; ladder: Ladder; root?: string }> = [
   { dir: "1-base", ladder: "content" },
   { dir: "2-final-concept", ladder: "content" },
   { dir: "3-ui", ladder: "content" },
   { dir: "top-background-for-the-parallax-effect", ladder: "backdrop" },
+  /*
+   * A band cut out of `shanabawi-screens/23 level 3 gameplay.jpg`, which is the
+   * only landscape framing this game has — it shipped as a portrait phone game
+   * with no key art. The crop is 898px wide, so the backdrop ladder emits a
+   * single derivative at that width rather than inventing detail by upscaling.
+   */
+  { dir: "shanabawi-hero", ladder: "backdrop", root: SRC_SHANABAWI },
+  { dir: "shanabawi-screens", ladder: "content", root: SRC_SHANABAWI },
+  { dir: "shanabawi-sprites", ladder: "content", root: SRC_SHANABAWI },
+  { dir: "shanabawi-ui", ladder: "content", root: SRC_SHANABAWI },
 ];
 
 /**
@@ -185,23 +216,46 @@ const IMAGE_DIRS: Array<{ dir: string; ladder: Ladder }> = [
  * one the directory scan already produces. These carry an explicit manifest key
  * so they don't collide with — and silently replace — the scanned entry.
  */
-const EXTRA: Array<{ key: string; source: string; base: string; ladder: Ladder }> = [
+const EXTRA: Array<{
+  key: string;
+  source: string;
+  base: string;
+  ladder: Ladder;
+  root?: string;
+}> = [
   {
     key: "avatar:tota",
     source: "1-base/tota render pose.png",
     base: "avatar/tota",
     ladder: "avatar",
   },
+  {
+    // The app icon doubles as Shanabawi's badge in the game-logo row.
+    key: "avatar:shanabawi",
+    source: "shanabawi-ui/game logo.png",
+    base: "avatar/shanabawi",
+    ladder: "avatar",
+    root: SRC_SHANABAWI,
+  },
 ];
 
-async function listImages(dir: string): Promise<string[]> {
-  const abs = join(SRC, dir);
+/**
+ * The archive is local-only by design (see .gitignore), so a machine can easily
+ * hold part of it — a new folder dropped in on its own, say. A directory that
+ * isn't here is skipped and its existing manifest entries are carried over
+ * verbatim rather than deleted, which is what lets a partial archive add work
+ * without wiping the 60-odd pieces it doesn't have. Nothing is silent: main()
+ * prints every directory it carried.
+ */
+async function listImages(dir: string, root = SRC): Promise<string[]> {
+  const abs = join(root, dir);
+  if (!(await exists(abs))) return [];
   const entries = await readdir(abs, { withFileTypes: true });
   const files: string[] = [];
   for (const entry of entries) {
     const rel = join(dir, entry.name);
     if (entry.isDirectory()) {
-      files.push(...(await listImages(rel)));
+      files.push(...(await listImages(rel, root)));
     } else if (IMAGE_EXT.has(extname(entry.name).toLowerCase())) {
       files.push(rel);
     }
@@ -242,7 +296,7 @@ async function ffmpeg(): Promise<string> {
   );
 }
 
-type VideoProfile = "loop" | "scene";
+type VideoProfile = "loop" | "scene" | "portrait";
 
 /**
  * `loop`  — short cycles that autoplay silently in a grid. Audio is dropped.
@@ -251,18 +305,25 @@ type VideoProfile = "loop" | "scene";
  *           the concurrent-decoder cap in Firefox-based browsers — past the
  *           limit the extra elements simply never start.
  * `scene` — cutscenes and the gameplay capture, played on demand with sound.
+ * `portrait` — Shanabawi is a phone game and its capture is 1080x1920. Every
+ *           profile sizes by height, so `scene` would have given it 405px of
+ *           width; 1280 here is the same 720px across as a landscape `scene`,
+ *           just stood on its end. The higher crf keeps that from costing much.
  */
 const PROFILES: Record<VideoProfile, { height: number; crf: number; audio: boolean }> = {
   loop: { height: 480, crf: 26, audio: false },
   scene: { height: 720, crf: 27, audio: true },
+  portrait: { height: 1280, crf: 29, audio: true },
 };
 
 type VideoJob = {
-  /** Path under public/game-dev-first-project. */
+  /** Path under `root`. */
   source: string;
   /** Output path under public/media, without extension. */
   base: string;
   profile: VideoProfile;
+  /** Archive this source lives in. Defaults to the first project's. */
+  root?: string;
 };
 
 /** Directories whose every .mp4 becomes a looping tile. */
@@ -287,6 +348,12 @@ const SCENE_JOBS: VideoJob[] = [
   { source: "4-animations/carrot-AL1.mp4", base: "video/carrot-al1", profile: "scene" },
   { source: "4-animations/carrot-AL2.mp4", base: "video/carrot-al2", profile: "scene" },
   { source: "4-animations/outrofinal.mp4", base: "video/outro", profile: "scene" },
+  {
+    source: "shanabawi.mp4",
+    base: "video/shanabawi",
+    profile: "portrait",
+    root: SRC_SHANABAWI,
+  },
 ];
 
 export type VideoAsset = {
@@ -318,7 +385,7 @@ async function transcode(jobs: VideoJob[]): Promise<Map<string, VideoAsset>> {
 
   let done = 0;
   for (const job of jobs) {
-    const source = join(SRC, job.source);
+    const source = join(job.root ?? SRC, job.source);
     const dest = join(OUT, `${job.base}.mp4`);
     await mkdir(dirname(dest), { recursive: true });
 
@@ -347,7 +414,10 @@ async function transcode(jobs: VideoJob[]): Promise<Map<string, VideoAsset>> {
     const posterPath = join(OUT, `${job.base}.poster.webp`);
     if (FORCE || !(await exists(posterPath))) {
       const at = Math.max(0, meta.duration * 0.35);
-      await $`${bin} -v error -y -ss ${at.toFixed(3)} -i ${dest} -frames:v 1 -vf ${`scale=${Math.round(height * 1.8)}:-2`} -quality 80 ${posterPath}`.quiet();
+      // Never upscale: `height * 1.8` assumes a landscape frame, and on the
+      // portrait capture that would have asked for a 2304px-wide poster.
+      const posterWidth = Math.min(Math.round(height * 1.8), meta.width);
+      await $`${bin} -v error -y -ss ${at.toFixed(3)} -i ${dest} -frames:v 1 -vf ${`scale=${posterWidth}:-2`} -quality 80 ${posterPath}`.quiet();
     }
 
     results.set(job.base, {
@@ -370,6 +440,7 @@ async function videoJobs(): Promise<VideoJob[]> {
   const jobs: VideoJob[] = [];
 
   for (const dir of LOOP_DIRS) {
+    if (!(await exists(join(SRC, dir)))) continue;
     for (const name of await readdir(join(SRC, dir))) {
       if (extname(name).toLowerCase() !== ".mp4") continue;
       jobs.push({
@@ -380,7 +451,9 @@ async function videoJobs(): Promise<VideoJob[]> {
     }
   }
 
-  jobs.push(...SCENE_JOBS);
+  for (const job of SCENE_JOBS) {
+    if (await exists(join(job.root ?? SRC, job.source))) jobs.push(job);
+  }
 
   const duplicates = jobs.map(j => j.base).filter((b, i, all) => all.indexOf(b) !== i);
   if (duplicates.length > 0) {
@@ -388,6 +461,50 @@ async function videoJobs(): Promise<VideoJob[]> {
   }
 
   return jobs;
+}
+
+// ---------------------------------------------------------------------------
+// carry-over: entries whose source isn't on this machine
+// ---------------------------------------------------------------------------
+
+/**
+ * Keeps the manifest a description of `public/media` rather than of whatever
+ * slice of the archive happens to be plugged in. An entry is carried only when
+ * its derivatives are still on disk — so a piece that was genuinely deleted
+ * still disappears, and the manifest can never name a file that isn't there.
+ */
+function carryOver(manifest: Map<string, ManifestEntry>) {
+  const carried: string[] = [];
+
+  for (const [key, entry] of Object.entries(IMAGES)) {
+    if (manifest.has(key)) continue;
+    const width = entry.widths[0];
+    if (width === undefined) continue;
+    if (!Bun.file(join(OUT, `${entry.base}@${width}.webp`)).size) continue;
+
+    manifest.set(key, { ...entry, widths: [...entry.widths] });
+    carried.push(key);
+  }
+
+  if (carried.length > 0) {
+    console.log(`Carried ${carried.length} images whose sources aren't on this machine.`);
+  }
+}
+
+async function carryOverVideos(videos: Map<string, VideoAsset>) {
+  let carried = 0;
+
+  for (const entry of [...Object.values(CLIPS), ...Object.values(VIDEOS)]) {
+    if (videos.has(entry.base)) continue;
+    if (!(await exists(join(OUT, `${entry.base}.mp4`)))) continue;
+
+    videos.set(entry.base, { ...entry });
+    carried += 1;
+  }
+
+  if (carried > 0) {
+    console.log(`Carried ${carried} videos whose sources aren't on this machine.`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -399,16 +516,18 @@ async function main() {
 
   const manifest = new Map<string, ManifestEntry>();
 
-  const jobs: Array<{ key: string; relative: string; base: string; ladder: Ladder }> = [];
+  const jobs: Array<{ key: string; source: string; base: string; ladder: Ladder }> = [];
 
-  for (const { dir, ladder } of IMAGE_DIRS) {
-    for (const relative of await listImages(dir)) {
+  for (const { dir, ladder, root = SRC } of IMAGE_DIRS) {
+    for (const relative of await listImages(dir, root)) {
       // Keyed by source path, so an image used by two categories is generated once.
-      jobs.push({ key: relative, relative, base: slugForSource(relative), ladder });
+      jobs.push({ key: relative, source: join(root, relative), base: slugForSource(relative), ladder });
     }
   }
   for (const extra of EXTRA) {
-    jobs.push({ key: extra.key, relative: extra.source, base: extra.base, ladder: extra.ladder });
+    const source = join(extra.root ?? SRC, extra.source);
+    if (!(await exists(source))) continue;
+    jobs.push({ key: extra.key, source, base: extra.base, ladder: extra.ladder });
   }
 
   const duplicates = jobs.map(j => j.key).filter((k, i, all) => all.indexOf(k) !== i);
@@ -419,8 +538,7 @@ async function main() {
   console.log(`Processing ${jobs.length} images...`);
 
   let done = 0;
-  for (const { key, relative, base, ladder } of jobs) {
-    const source = join(SRC, relative);
+  for (const { key, source, base, ladder } of jobs) {
     const { width, height } = await probe(source);
     const hasAlpha = await isTransparent(source);
     const widths = await encode(source, base, ladder, width, hasAlpha);
@@ -434,9 +552,12 @@ async function main() {
     }
   }
 
+  carryOver(manifest);
+
   const jobsForVideo = await videoJobs();
   console.log(`Transcoding ${jobsForVideo.length} videos to H.264...`);
   const videos = await transcode(jobsForVideo);
+  await carryOverVideos(videos);
 
   const clips = [...videos.values()].filter(v => v.base.startsWith("clips/"));
   const scenes = [...videos.values()].filter(v => v.base.startsWith("video/"));

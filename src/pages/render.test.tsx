@@ -14,8 +14,9 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 
+import { GameSection } from "../components/GameSection";
 import { CATEGORIES, CONTENT_CATEGORIES } from "../data/categories";
-import { GAMES } from "../data/games";
+import { galleryItems, GAMES } from "../data/games";
 import { CLIPS, IMAGES, VIDEOS } from "../data/manifest.generated";
 import {
   clip,
@@ -34,6 +35,15 @@ import { NotFound } from "./NotFound";
 const pages: Array<[string, React.ReactElement]> = [
   ["/", <Home />],
   ["/games", <Games />],
+  /*
+   * `/games` renders whichever project the picker has selected, so the page test
+   * only ever covers the first one. Each game's section is rendered directly as
+   * well, or a bad key in the second project would go unnoticed until someone
+   * clicked its logo.
+   */
+  ...GAMES.map(
+    game => [`/games (${game.slug})`, <GameSection game={game} />] as [string, React.ReactElement],
+  ),
   ...CONTENT_CATEGORIES.map(
     c => [`/${c.slug}`, <Category slug={c.slug} />] as [string, React.ReactElement],
   ),
@@ -68,9 +78,10 @@ function referencedKeys() {
   }
 
   for (const game of GAMES) {
-    images.push(game.avatar, game.titleArt, game.video.poster);
+    images.push(game.avatar, game.titleArt);
+    if (game.video.poster) images.push(game.video.poster);
     images.push(...game.parallax.map(l => l.key));
-    images.push(...game.gallery.map(i => i.key));
+    images.push(...galleryItems(game).map(i => i.key));
     if (game.video.videoKey) videos.push(game.video.videoKey);
   }
 
@@ -87,32 +98,48 @@ test("every media reference in the content data resolves", () => {
 });
 
 /**
- * "Every first-project material should go in the first game's gallery."
+ * "Every project's material should go in that project's gallery." Each archive
+ * maps to exactly one game, so nothing can be generated and then quietly shown
+ * nowhere.
  *
  * Excluded on purpose:
  *  - the two `- Copy` exports, byte-for-byte repeats of a piece already in the set;
- *  - `avatar:tota`, a crop of the render pose made for the section-nav circle;
- *  - everything in `top-background-for-the-parallax-effect/`, which is hero
- *    material rather than gallery pieces — the three planes only read as artwork
- *    once composited, and the two letterings are the title.
+ *  - `avatar:*`, crops made for the section-nav circles;
+ *  - hero material rather than gallery pieces: the first game's parallax planes
+ *    only read as artwork once composited and its two letterings are the title,
+ *    and Shanabawi's backdrop is a band cut out of a screen already in its
+ *    gallery;
+ *  - the two earlier-pass giants, which Sawsan cut from the page. They keep their
+ *    derivatives on disk; they are simply no longer shown anywhere.
  */
-test("the first game's gallery holds every first-project still", () => {
+test("each game's gallery holds every still from its own archive", () => {
+  const cut = ["1-base/old male evil character.jpg", "1-base/old female evil character.jpg"];
+
   const excluded = (key: string) =>
     key.includes("- Copy") ||
     key.startsWith("avatar:") ||
-    key.startsWith("top-background-for-the-parallax-effect/");
+    key.startsWith("top-background-for-the-parallax-effect/") ||
+    key.startsWith("shanabawi-hero/") ||
+    cut.includes(key);
 
-  const shown = new Set<string>(GAMES[0]!.gallery.map(item => item.key));
-  const missing = Object.keys(IMAGES).filter(key => !excluded(key) && !shown.has(key));
+  /** Which game a manifest key belongs to, by the archive its source lives in. */
+  const owner = (key: string) => (key.startsWith("shanabawi-") ? "shanabawi" : "tota-in-rabbitland");
 
-  expect(missing).toEqual([]);
+  for (const game of GAMES) {
+    const shown = new Set<string>(galleryItems(game).map(item => item.key));
+    const missing = Object.keys(IMAGES).filter(
+      key => !excluded(key) && owner(key) === game.slug && !shown.has(key),
+    );
+
+    expect({ [game.slug]: missing }).toEqual({ [game.slug]: [] });
+  }
 });
 
 test("no piece appears twice in the same gallery", () => {
   const duplicated: string[] = [];
 
   for (const list of [
-    GAMES.flatMap(g => g.gallery),
+    GAMES.flatMap(galleryItems),
     ...CATEGORIES.flatMap(c =>
       (c.sections ?? []).flatMap(s => (s.kind === "gallery" ? [s.items] : [])),
     ),

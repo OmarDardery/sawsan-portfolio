@@ -6,8 +6,13 @@
   align-items: center;
   gap: var(--sp-3);
   text-align: center;
-  /* Sits low in the frame so the painted background reads above it. */
+  /*
+   * Sits low in the frame so the painted background reads above it — but clear
+   * of the card grid below, which is deliberately pulled up over the bottom of
+   * the hero by the same amount.
+   */
   align-self: end;
+  margin-bottom: var(--sp-8);
 }
 
 .home-hero__eyebrow {

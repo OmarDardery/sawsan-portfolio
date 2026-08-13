@@ -4,17 +4,60 @@
   --mx: 0;
   --my: 0;
 
+  /*
+   * One knob over every plane's travel *and* the overscan that covers it, so the
+   * two can never drift out of step. Phones turn it down: the hero there is
+   * 416px tall and `cover` has already enlarged a 16:9 painting to fill it, so
+   * desktop-sized swing would zoom the backdrop past anything recognisable.
+   */
+  --swing: 1;
+
   position: relative;
   /*
-   * Nearly the full viewport, so the scene is the page rather than a banner.
-   * The art is 16:9 and covers the box, so a portrait viewport crops it hard
-   * from the sides — narrow screens get a shorter hero instead (see below).
+   * Full-bleed, always. `width` has to be stated: with an auto width and a
+   * preferred ratio, a definite `max-height` transfers *through* the ratio into
+   * a max-width, so on a wide screen the hero stopped short of the edges and sat
+   * in black bars — 88svh × 16/9 is 1862px on a 1190px-tall window.
    */
-  min-height: 82vh;
-  min-height: min(88svh, 52rem);
+  width: 100%;
+  /*
+   * Shaped to the painting where there is room for it. The ratio is what the box
+   * takes when nothing else binds; past the height cap it simply grows wider than
+   * the art and `cover` takes the crop, which is the same crop overscan already
+   * budgets for.
+   */
+  aspect-ratio: 16 / 9;
+  max-height: 88svh;
+  /*
+   * Portrait phones need a floor, or a 16:9 box on a 390px screen is a 219px
+   * letterbox with no room for the title. It used to need a `max-width: 100%`
+   * guard as well — once the floor beat the ratio, the ratio widened the box
+   * back out past the screen — but a stated width can't be transferred into.
+   */
+  min-height: 26rem;
+  /* One cell, so the title block can be placed against the full height of the scene. */
+  display: grid;
   overflow: hidden;
   background: var(--c-surface-3);
   isolation: isolate;
+}
+
+/*
+ * A game with no painted backdrop of its own gets a band rather than a scene.
+ * Shanabawi's plane is an 898px crop of in-game art, so a full-height hero would
+ * stretch it past 1.5x; at this depth the upscale stays close to what a full-width
+ * hero costs anyway, and a portrait phone game reads better as a strip than as
+ * something pretending to be a wide vista.
+ */
+.parallax--banner {
+  aspect-ratio: 12 / 5;
+  max-height: 56svh;
+  /*
+   * A phone screen is nowhere near 12:5, so this floor is what actually sets the
+   * height there — and it has to clear the badge, a title that wraps to two
+   * lines and the tagline, or the block overflows the band.
+   */
+  min-height: 24rem;
 }
 
 .parallax__layers {
@@ -25,30 +68,35 @@
 .parallax__layer {
   position: absolute;
   /*
-   * Overscanned equally on every side so no plane ever exposes an edge at the
-   * far end of its travel — the deepest moves 200px vertically and 56px
-   * horizontally. Equal inset matters as much as the overscan does: it is what
-   * makes all three planes share one framing.
+   * `--over` is set per plane by ParallaxHero, from that plane's own travel —
+   * enough to keep its edge off screen at the end of the swing and not a pixel
+   * more. The still foreground plane gets `0` and so is seen whole.
    */
-  inset: -14%;
+  inset: calc(var(--over, 0px) * var(--swing) * -1);
   will-change: transform;
   transform: translate3d(
-    calc(var(--mx) * var(--drift, 0px)),
-    calc((var(--p) - 0.5) * var(--depth, 0px) + var(--my) * var(--drift, 0px) * 0.5),
+    calc(var(--mx) * var(--drift, 0px) * var(--swing)),
+    calc(
+      ((var(--p) - 0.5) * var(--depth, 0px) + var(--my) * var(--drift, 0px) * 0.5) *
+        var(--swing)
+    ),
     0
   );
 }
 
 /*
- * Identical framing on every plane. The three layers are one painting cut into
- * depths — same size, same crop, same anchor — so any difference here shows up
- * as the ground line stepping between them.
+ * Same crop and same anchor on every plane, so the painting stays one scene
+ * however far each layer is overscanned. What the planes do *not* share is a
+ * ground line — the backdrop's bank and water, the mid plane's cliffs and the
+ * near grass strip are three separate elements at three depths — which is what
+ * makes the differing overscans safe.
  */
 .parallax__layer img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 40%;
+  /* Centred: the crop is now small enough that biasing it just loses the ground. */
+  object-position: center;
 }
 
 /*
@@ -82,26 +130,32 @@
 }
 
 /*
- * The title block is the front-most plane of the composition, so it travels
- * further than any painted layer (the nearest of those drifts 56px). It moves
- * *against* the cursor, which reads as the scene parallaxing behind a title
- * that stays with the viewer.
+ * The title moves *against* the cursor, which reads as the scene parallaxing
+ * behind a title that stays with the viewer. It is kept to a short travel: the
+ * character plane is deliberately still, and a title swooping across it would
+ * pull the eye off the very thing the scene is framed around.
  *
- * It sits in the upper third rather than dead centre: Sawsan's artwork puts the
- * rocket rabbit across the middle of the frame, and a centred title lands right
- * on top of it.
+ * It sits along the bottom, over the ground and the water. Everywhere higher is
+ * occupied: Tota runs across the middle of the frame and the rocket rabbit flies
+ * over her, and now that the scene is barely cropped they are both large enough
+ * that a centred title lands squarely on top of them.
  */
 .parallax__content {
-  --title-drift: 72px;
-  --title-lift: 96px;
+  --title-drift: 24px;
+  --title-lift: 32px;
 
   position: relative;
   z-index: 1;
   display: grid;
-  align-content: start;
+  align-content: end;
   justify-items: center;
-  min-height: inherit;
-  padding: calc(var(--header-h) + var(--sp-6)) var(--gutter) var(--sp-8);
+  /*
+   * As a grid item this would otherwise refuse to go narrower than its own
+   * min-content, and on a phone the tagline is wider than the screen — the
+   * whole title block ended up overhanging the right edge.
+   */
+  min-width: 0;
+  padding: calc(var(--header-h) + var(--sp-6)) var(--gutter) var(--sp-6);
   transform: translate3d(
     calc(var(--mx) * var(--title-drift) * -1),
     calc(var(--my) * var(--title-drift) * -0.4 + (var(--p) - 0.5) * var(--title-lift) * -1),
@@ -110,17 +164,27 @@
 }
 
 /*
- * A 16:9 scene in a tall viewport crops to a narrow vertical slice, so phones
- * get a hero shaped closer to the artwork and a title that travels less.
+ * A 16:9 scene in a portrait viewport still crops to a vertical slice, and the
+ * hero there is sized by `min-height` (the title block) rather than by the
+ * ratio. Less travel keeps the little that is visible from sliding about.
  */
 @media (max-width: 48rem) {
   .parallax {
-    min-height: min(62svh, 30rem);
+    --swing: 0.45;
+  }
+
+  /*
+   * A portrait screen keeps only a narrow vertical band of a 16:9 painting.
+   * Biased left of centre, that band holds Tota and the rabbit rather than the
+   * empty forest between them and the tree on the right.
+   */
+  .parallax__layer img {
+    object-position: 46% center;
   }
 
   .parallax__content {
-    --title-drift: 32px;
-    --title-lift: 56px;
+    --title-drift: 14px;
+    --title-lift: 20px;
   }
 }
 

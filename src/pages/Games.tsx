@@ -1,38 +1,37 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import { Gallery } from "../components/Gallery";
+import { GameSection } from "../components/GameSection";
 import { PageHeading } from "../components/PageHeading";
-import { ParallaxHero } from "../components/ParallaxHero";
-import { Reveal } from "../components/Reveal";
 import { SectionNav, type SectionNavItem } from "../components/SectionNav";
-import { VideoEmbed } from "../components/VideoEmbed";
 import { GAMES } from "../data/games";
-import { picture } from "../data/media";
-import { useActiveSection } from "../hooks/useScroll";
-import "./Games.css";
 
 /**
- * Wireframes p03–p07. One long page:
+ * Wireframes p03–p07:
  *
- *   "GAMES" heading  ->  row of circular game logos  ->  per game:
- *     parallax hero with the title art,
- *     description panel + gameplay video side by side (p05),
- *     mixed-aspect gallery with a lightbox (p06/p07).
+ *   "GAMES" heading  ->  row of circular game logos  ->  the chosen game.
  *
- * "and so on for all the games" — everything below maps over GAMES, so a second
- * project is a data addition.
+ * The logo row is a picker rather than a table of contents. The wireframe has it
+ * scrolling to each project on one long page, which worked while there was one
+ * project; with two, reaching the second means scrolling past forty gallery
+ * pieces belonging to the first. So one game renders at a time and the row
+ * swaps it — "and so on for all the games" still costs nothing but data.
  */
 export function Games() {
-  const [activeId, setActiveId] = useState<string | null>(GAMES[0]?.slug ?? null);
+  const [slug, setSlug] = useState(GAMES[0]!.slug);
+  const game = GAMES.find(entry => entry.slug === slug) ?? GAMES[0]!;
 
-  const ids = useMemo(() => GAMES.map(game => game.slug), []);
-  useActiveSection(ids, setActiveId);
-
-  const navItems: SectionNavItem[] = GAMES.map(game => ({
-    id: game.slug,
-    label: game.title,
-    avatar: game.avatar,
+  const navItems: SectionNavItem[] = GAMES.map(entry => ({
+    id: entry.slug,
+    label: entry.title,
+    avatar: entry.avatar,
   }));
+
+  function select(id: string) {
+    setSlug(id);
+    // Switching from deep inside one gallery should land at the top of the next
+    // game, not halfway down it.
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
 
   return (
     <>
@@ -44,75 +43,18 @@ export function Games() {
 
       <SectionNav
         items={navItems}
-        activeId={activeId}
+        activeId={game.slug}
+        onSelect={select}
         /* The wireframe draws five slots; the empties mark room to grow. */
         placeholders={Math.max(0, 4 - GAMES.length)}
       />
 
-      {GAMES.map((game, index) => {
-        const titleArt = picture(game.titleArt);
-
-        return (
-          <section key={game.slug} id={game.slug} className="game" aria-labelledby={`${game.slug}-title`}>
-            <ParallaxHero layers={game.parallax} priority={index === 0}>
-              <div className="game__title-block">
-                <h2 id={`${game.slug}-title`} className="visually-hidden">
-                  {game.title}
-                </h2>
-                {/* alt="" — the visually-hidden h2 above already names the game. */}
-                <img
-                  className="game__title-art"
-                  src={titleArt.src}
-                  srcSet={titleArt.webp}
-                  sizes="(max-width: 48rem) 80vw, 34rem"
-                  alt=""
-                  width={titleArt.width}
-                  height={titleArt.height}
-                  loading={index === 0 ? "eager" : "lazy"}
-                />
-                <p className="game__tagline">{game.tagline}</p>
-              </div>
-            </ParallaxHero>
-
-            {/* p05: description on the left, gameplay video on the right. */}
-            <div className="shell game__split">
-              <Reveal className="game__about">
-                <h3 className="game__sub">About this game</h3>
-                {game.description.map((paragraph, i) => (
-                  <p key={i} className="game__para">
-                    {paragraph}
-                  </p>
-                ))}
-
-                <dl className="game__meta">
-                  {game.meta.map(entry => (
-                    <div key={entry.label} className="game__meta-row">
-                      <dt>{entry.label}</dt>
-                      <dd>{entry.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </Reveal>
-
-              <Reveal className="game__video" delay={90}>
-                <h3 className="game__sub">Gameplay</h3>
-                <VideoEmbed
-                  videoKey={game.video.videoKey}
-                  youtubeId={game.video.youtubeId}
-                  poster={game.video.poster}
-                  label={`${game.title} — ${game.video.label}`}
-                />
-              </Reveal>
-            </div>
-
-            {/* p06: "gallery section of this Game". */}
-            <div className="shell game__gallery">
-              <h3 className="game__sub game__sub--center">Gallery</h3>
-              <Gallery items={game.gallery} />
-            </div>
-          </section>
-        );
-      })}
+      {/*
+       * Keyed, so switching games remounts rather than re-uses the DOM: the
+       * gallery carries per-project state (measured width, lightbox index) that
+       * has no meaning once the pieces underneath it have all changed.
+       */}
+      <GameSection key={game.slug} game={game} />
     </>
   );
 }

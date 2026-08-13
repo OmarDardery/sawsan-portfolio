@@ -2,10 +2,6 @@
   padding-bottom: var(--sp-9);
 }
 
-.game + .game {
-  border-top: 1px solid var(--c-line);
-}
-
 /* --- hero title block ---------------------------------------------------- */
 
 .game__title-block {
@@ -29,6 +25,67 @@
    * it against the background.
    */
   filter: drop-shadow(0 8px 26px rgb(0 0 0 / 0.75));
+}
+
+/*
+ * A game whose title art is a square app icon rather than a painted wordmark.
+ * The icon can't carry the name, so it sits small beside a real heading — and
+ * the pair sits in a row, because a 26rem-wide badge would be absurd and a
+ * stacked one would push the tagline off a banner hero.
+ */
+.game__title-block--badge {
+  /*
+   * Grid rather than a wrapping flex row: the tagline has to span the width of
+   * the badge-and-title pair and centre under it, and a flex item sized to
+   * `100%` resolves that percentage against a box whose own width depends on
+   * the item — which left the tagline centred somewhere of its own choosing.
+   */
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-5);
+  text-align: start;
+}
+
+.game__title-art--badge {
+  width: 8.5rem;
+  border-radius: var(--radius);
+}
+
+.game__title {
+  /*
+   * Its own step rather than --fs-h1: this stands in for painted title art, so
+   * it has to hold the frame without running the width of a banner hero, and it
+   * shares the line with the badge.
+   */
+  font-size: clamp(1.75rem, 4.2vw, 3.25rem);
+  line-height: 1.05;
+  color: #fff;
+  /*
+   * Two shadows, because the art behind it is not reliably dark — the vase this
+   * lands on is nearly white. The tight one carries the contrast, the wide one
+   * seats the type in the scene.
+   */
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.85), var(--text-glow-pink);
+}
+
+/* Its own row under the icon and title, centred on the pair above it. */
+.game__title-block--badge .game__tagline {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+@media (max-width: 48rem) {
+  .game__title-block--badge {
+    grid-template-columns: auto;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .game__title-art--badge {
+    width: 6rem;
+  }
 }
 
 .game__tagline {
@@ -142,4 +199,45 @@
 
 .game__gallery {
   padding-top: var(--sp-9);
+}
+
+/*
+ * Three levels, and they have to stay told apart at a glance: the centred
+ * "Gallery" label, then the stage ("Concept sketches"), then the discipline
+ * inside it ("Character design"). The stage borrows the category pages'
+ * section heading so the two parts of the site read as one; the discipline is a
+ * small uppercase label, the same weight as the meta list above.
+ */
+
+.game__gset {
+  margin-top: var(--sp-8);
+}
+
+.game__gset-title {
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-line);
+  font-size: var(--fs-h2);
+  letter-spacing: var(--tracking-wide);
+  color: #fff;
+  text-shadow: var(--text-glow-pink);
+}
+
+.game__gset-note {
+  max-width: 62ch;
+  margin-top: var(--sp-3);
+  color: var(--c-text-dim);
+}
+
+.game__ggroup {
+  margin-top: var(--sp-6);
+}
+
+.game__ggroup-title {
+  margin-bottom: var(--sp-4);
+  font-family: var(--font-display);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--c-cyan);
 }

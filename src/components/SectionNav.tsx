@@ -1,5 +1,4 @@
 import { picture, type ImageKey } from "../data/media";
-import { scrollToId } from "../hooks/useScroll";
 import "./SectionNav.css";
 
 export type SectionNavItem = {
@@ -11,15 +10,18 @@ export type SectionNavItem = {
 type Props = {
   items: SectionNavItem[];
   activeId: string | null;
+  onSelect: (id: string) => void;
   /** Placeholder circles for games not yet added, matching wireframe p03. */
   placeholders?: number;
 };
 
 /**
  * The row of circular game logos from wireframe p03/p04 — "every logo is
- * clickable, scrolls to its section".
+ * clickable". It picks which project the page shows rather than scrolling to it:
+ * the sketch's one-pager stopped being navigable once a project's gallery ran to
+ * forty pieces.
  */
-export function SectionNav({ items, activeId, placeholders = 0 }: Props) {
+export function SectionNav({ items, activeId, onSelect, placeholders = 0 }: Props) {
   return (
     <nav className="section-nav" aria-label="Games on this page">
       <ul className="section-nav__list">
@@ -32,7 +34,7 @@ export function SectionNav({ items, activeId, placeholders = 0 }: Props) {
               <button
                 type="button"
                 className={`section-nav__dot${active ? " is-active" : ""}`}
-                onClick={() => scrollToId(item.id)}
+                onClick={() => onSelect(item.id)}
                 aria-current={active ? "true" : undefined}
               >
                 <img src={img.src} srcSet={img.webp} sizes="88px" alt="" width={88} height={88} />

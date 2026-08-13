@@ -93,6 +93,24 @@ export const CATEGORIES: Category[] = [
         ],
       },
       {
+        /*
+         * Sits directly above the cutscenes because that is what it is: the shot
+         * plan those sequences were animated from. Same six sheets as the games
+         * page, in the same story order.
+         */
+        kind: "gallery",
+        title: "Storyboards",
+        note: "Scene-by-shot boards for the story sequences below.",
+        items: items(
+          ["1-base/storyboard/introduction pt 1.jpg", "Introduction — part 1"],
+          ["1-base/storyboard/introduction pt2.jpg", "Introduction — part 2"],
+          ["1-base/storyboard/level0.jpg", "First cutscene — level 0"],
+          ["1-base/storyboard/after level2.jpg", "After level 2"],
+          ["1-base/storyboard/level3.jpg", "Level 3"],
+          ["1-base/storyboard/after level3.jpg", "After level 3"],
+        ),
+      },
+      {
         kind: "videos",
         title: "Cutscenes",
         note: "Story sequences, in rough narrative order. Each poster is the matching concept painting.",
@@ -230,6 +248,9 @@ export const CATEGORIES: Category[] = [
         title: "Sketches & blockouts",
         note: "Earlier passes, kept to show how the arenas were found.",
         items: items(
+          ["1-base/level design/level design 1.jpg", "Level 1 — layout plan"],
+          ["1-base/level design/level design 2.jpg", "Level 2 — layout plan"],
+          ["1-base/level design/level design 3.jpg", "Level 3 — layout plan"],
           ["1-base/level1.jpg", "Level 1 — blockout" ],
           ["1-base/level 2 pt1.jpg", "Level 2 — blockout, part 1"],
           ["1-base/level 2 pt2.jpg", "Level 2 — blockout, part 2"],

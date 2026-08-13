@@ -9,7 +9,13 @@ type Props = {
   videoKey?: VideoKey;
   /** Fallback for anything hosted off-site. Only used when videoKey is absent. */
   youtubeId?: string | null;
-  poster: ImageKey;
+  /**
+   * Artwork to show before play. Optional: without it the frame `bun run assets`
+   * pulled out of the video is used instead, which is the right poster for a
+   * video with no matching still — Shanabawi's portrait capture would otherwise
+   * have to cover-crop a landscape painting into a tall box.
+   */
+  poster?: ImageKey;
   label: string;
   sizes?: string;
 };
@@ -34,6 +40,15 @@ export function VideoEmbed({
   const local = videoKey ? video(videoKey) : null;
   const available = Boolean(local || youtubeId);
 
+  /*
+   * The box takes the video's own shape. Every clip used to be 16:9, so the
+   * ratio was hardcoded; Shanabawi's capture is 1080x1920 and would have sat as
+   * a sliver in the middle of a letterbox. Falls back to 16:9 for YouTube, whose
+   * dimensions we don't know until the iframe loads.
+   */
+  const ratio = local ? `${local.width} / ${local.height}` : "16 / 9";
+  const frame = { "--video-ratio": ratio } as React.CSSProperties;
+
   function start() {
     if (!available) return;
     setPlaying(true);
@@ -43,7 +58,7 @@ export function VideoEmbed({
 
   if (playing && local) {
     return (
-      <div className="video">
+      <div className="video" style={frame}>
         <video
           ref={videoRef}
           className="video__frame"
@@ -61,7 +76,7 @@ export function VideoEmbed({
 
   if (playing && youtubeId) {
     return (
-      <div className="video">
+      <div className="video" style={frame}>
         <iframe
           className="video__frame"
           src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0&modestbranding=1`}
@@ -75,7 +90,7 @@ export function VideoEmbed({
   }
 
   return (
-    <div className="video">
+    <div className="video" style={frame}>
       <button
         type="button"
         className={`video__poster${available ? "" : " is-pending"}`}
@@ -83,7 +98,13 @@ export function VideoEmbed({
         aria-label={available ? `Play ${label}` : `${label} — not yet available`}
         disabled={!available}
       >
-        <ProgressiveImage imageKey={poster} alt="" sizes={sizes} cover className="video__img" />
+        {poster ? (
+          <ProgressiveImage imageKey={poster} alt="" sizes={sizes} cover className="video__img" />
+        ) : (
+          /* The still ffmpeg pulled from the video itself — no blur-up, but it is
+             a 25 KB WebP and always the right shape. */
+          <img className="video__img video__img--frame" src={local?.poster} alt="" loading="lazy" />
+        )}
 
         <span className="video__overlay">
           {available ? (
